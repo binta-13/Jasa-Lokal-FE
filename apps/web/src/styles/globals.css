@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+/*
+ * Design token JasaKita, dua lapis:
+ *
+ * 1. :root berisi nilai mentah (palet). Untuk mengganti palet, cukup ubah
+ *    nilai di sini. Dark mode (JK-45) nanti cukup menimpa variabel yang sama
+ *    di selector lain, misalnya [data-theme="dark"], tanpa menyentuh @theme.
+ * 2. @theme inline memetakan variabel itu ke utility Tailwind
+ *    (bg-primary, text-muted-foreground, rounded-lg, shadow-md, ...).
+ *
+ * Palet bawaan Tailwind direset (--color-*: initial) supaya hanya warna token
+ * yang tersedia sebagai utility.
+ */
+
+:root {
+  /* Warna dasar */
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.205 0 0);
+  --surface: oklch(0.985 0 0);
+  --surface-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.48 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.87 0 0);
+  --ring: oklch(0.55 0 0);
+
+  /* Aksi */
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --accent: oklch(0.94 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+
+  /* Status */
+  --success: oklch(0.52 0.13 150);
+  --success-foreground: oklch(0.985 0 0);
+  --warning: oklch(0.75 0.15 75);
+  --warning-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.55 0.2 27);
+  --destructive-foreground: oklch(0.985 0 0);
+
+  /* Radius */
+  --radius: 0.5rem;
+
+  /* Shadow */
+  --shadow-color: 0 0 0;
+  --elevation-sm: 0 1px 2px 0 rgb(var(--shadow-color) / 0.05);
+  --elevation-md: 0 4px 6px -1px rgb(var(--shadow-color) / 0.08),
+    0 2px 4px -2px rgb(var(--shadow-color) / 0.06);
+  --elevation-lg: 0 10px 15px -3px rgb(var(--shadow-color) / 0.1),
+    0 4px 6px -4px rgb(var(--shadow-color) / 0.08);
+
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  /* Font: Plus Jakarta Sans, cadangan Inter (keduanya dari next/font di layout) */
+  --font-sans: var(--font-plus-jakarta-sans), var(--font-inter), ui-sans-serif,
+    system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 0.25rem);
+  --radius-md: calc(var(--radius) - 0.125rem);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 0.25rem);
+
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
