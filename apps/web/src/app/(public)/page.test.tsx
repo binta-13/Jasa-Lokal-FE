@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import HomePage from "@/app/page";
+import HomePage from "./page";
 
 describe("HomePage", () => {
   it("menampilkan pratinjau design token", () => {

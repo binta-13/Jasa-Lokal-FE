@@ -43,7 +43,7 @@ const shadowTokens = [
 
 export default function HomePage() {
   return (
-    <main className="mx-auto max-w-5xl space-y-12 px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-5xl space-y-12 px-4 py-10 sm:px-6">
       <header className="space-y-2">
         <h1 className="text-3xl font-bold">JasaKita</h1>
         <p className="text-muted-foreground">Pratinjau design token (sementara).</p>
@@ -104,6 +104,6 @@ export default function HomePage() {
           ))}
         </ul>
       </section>
-    </main>
+    </div>
   );
 }
