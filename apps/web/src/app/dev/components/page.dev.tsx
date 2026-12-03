@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { ModalDemo, ToastDemo } from "./interactive-demos";
+
 export const metadata: Metadata = {
   title: "Katalog komponen",
   robots: { index: false, follow: false },
@@ -182,6 +184,14 @@ export default function ComponentsCatalogPage() {
             </CardContent>
           </Card>
         </ul>
+      </Section>
+
+      <Section id="modal" title="Modal">
+        <ModalDemo />
+      </Section>
+
+      <Section id="toast" title="Toast">
+        <ToastDemo />
       </Section>
     </main>
   );
