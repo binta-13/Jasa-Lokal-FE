@@ -15,7 +15,7 @@ Marketplace jasa lokal: customer cari, pesan, bayar, selesai, review. Detail len
 ## Stack FE
 
 - Next.js 14+ (App Router), TypeScript strict
-- Tailwind CSS dengan design token (lihat `tailwind.config` dan CSS variables)
+- Tailwind CSS v4 dengan design token (lihat `@theme` di `src/styles/globals.css` dan CSS variables di `:root`)
 - TanStack Query untuk data dari API
 - React Hook Form + Zod untuk form (schema dari `packages/shared` bila ada)
 - `next/image` untuk semua gambar
