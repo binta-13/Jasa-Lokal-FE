@@ -1,18 +1,39 @@
 // Konten statis halaman home (JK-25). Belum ada API: kategori di bawah adalah
 // daftar sementara dan perlu diselaraskan dengan seed kategori (JK-08).
+// Sengaja tanpa angka statistik atau testimoni sampai ada data nyata.
+import type { HomeIconName } from "./home-icons";
 
-export type HomeCategory = { slug: string; name: string; description: string };
+export type HomeCategory = { slug: string; name: string; description: string; icon: HomeIconName };
+export type HomeFact = { value: string; label: string };
 export type HomeStep = { title: string; description: string };
-export type HomeValueProp = { icon: "shield" | "card" | "star" | "tag"; title: string; description: string };
+export type HomeValueProp = { icon: HomeIconName; title: string; description: string };
 export type HomeFaq = { question: string; answer: string };
 
 export const categories: HomeCategory[] = [
-  { slug: "kebersihan-rumah", name: "Kebersihan Rumah", description: "Bersih-bersih rumah, kos, dan kantor." },
-  { slug: "servis-ac", name: "Servis AC", description: "Cuci, isi freon, dan perbaikan AC." },
-  { slug: "perbaikan-rumah", name: "Perbaikan Rumah", description: "Tukang bangunan, ledeng, listrik, dan cat." },
-  { slug: "elektronik", name: "Elektronik", description: "Servis kulkas, mesin cuci, TV, dan lainnya." },
-  { slug: "pindahan", name: "Pindahan", description: "Angkut barang dan bantu pindahan." },
-  { slug: "taman", name: "Taman", description: "Potong rumput dan perawatan tanaman." },
+  {
+    slug: "kebersihan-rumah",
+    name: "Kebersihan Rumah",
+    description: "Bersih-bersih rumah, kos, dan kantor.",
+    icon: "sparkles",
+  },
+  { slug: "servis-ac", name: "Servis AC", description: "Cuci, isi freon, dan perbaikan AC.", icon: "snowflake" },
+  {
+    slug: "perbaikan-rumah",
+    name: "Perbaikan Rumah",
+    description: "Tukang bangunan, ledeng, listrik, dan cat.",
+    icon: "wrench",
+  },
+  { slug: "elektronik", name: "Elektronik", description: "Servis kulkas, mesin cuci, TV, dan lainnya.", icon: "tv" },
+  { slug: "pindahan", name: "Pindahan", description: "Angkut barang dan bantu pindahan.", icon: "truck" },
+  { slug: "taman", name: "Taman", description: "Potong rumput dan perawatan tanaman.", icon: "leaf" },
+];
+
+// Fakta produk dari desain sistem (docs/kickoff.md), bukan angka pemasaran.
+export const facts: HomeFact[] = [
+  { value: "24 jam", label: "Batas provider menanggapi pesanan" },
+  { value: "1 akun", label: "Untuk memesan dan menjadi provider" },
+  { value: "4 langkah", label: "Dari cari jasa sampai beri ulasan" },
+  { value: "Midtrans", label: "Payment gateway untuk pembayaran" },
 ];
 
 export const steps: HomeStep[] = [

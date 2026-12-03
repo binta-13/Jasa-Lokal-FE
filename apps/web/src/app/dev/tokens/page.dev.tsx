@@ -20,6 +20,8 @@ const colorTokens = [
   { name: "primary-foreground", className: "bg-primary-foreground" },
   { name: "secondary", className: "bg-secondary" },
   { name: "accent", className: "bg-accent" },
+  { name: "inverse", className: "bg-inverse" },
+  { name: "inverse-muted", className: "bg-inverse-muted" },
   { name: "success", className: "bg-success" },
   { name: "warning", className: "bg-warning" },
   { name: "destructive", className: "bg-destructive" },

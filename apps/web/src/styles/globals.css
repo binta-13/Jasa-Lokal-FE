@@ -14,32 +14,43 @@
  */
 
 :root {
+  /*
+   * Palet brand: merah (aksi utama) dan hitam, dengan abu-abu netral serta
+   * hijau/amber untuk status. Semua pasangan teks lolos kontras WCAG AA
+   * (>= 4.5:1; elemen UI dan teks besar >= 3:1).
+   */
+
   /* Warna dasar */
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.205 0 0);
-  --surface: oklch(0.985 0 0);
-  --surface-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.48 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.87 0 0);
-  --ring: oklch(0.55 0 0);
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --surface: #fafafa;
+  --surface-foreground: #0a0a0a;
+  --muted: #f4f4f5;
+  --muted-foreground: #52525b;
+  --border: #e4e4e7;
+  --input: #8e8e96; /* border field form: >= 3:1 terhadap latar */
+  --ring: #dc2626;
 
   /* Aksi */
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --accent: oklch(0.94 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --primary: #dc2626; /* merah brand */
+  --primary-foreground: #ffffff;
+  --secondary: #0a0a0a; /* hitam */
+  --secondary-foreground: #ffffff;
+  --accent: #fef2f2; /* latar hover bernuansa merah */
+  --accent-foreground: #991b1b;
+
+  /* Section gelap (mis. footer, band CTA) */
+  --inverse: #0a0a0a;
+  --inverse-foreground: #fafafa;
+  --inverse-muted: #a1a1aa;
 
   /* Status */
-  --success: oklch(0.52 0.13 150);
-  --success-foreground: oklch(0.985 0 0);
-  --warning: oklch(0.75 0.15 75);
-  --warning-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.55 0.2 27);
-  --destructive-foreground: oklch(0.985 0 0);
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #f59e0b;
+  --warning-foreground: #0a0a0a;
+  --destructive: #b91c1c; /* lebih tua dari primary agar aksi berbahaya tetap terbedakan */
+  --destructive-foreground: #ffffff;
 
   /* Radius */
   --radius: 0.5rem;
@@ -76,6 +87,10 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+  --color-inverse-muted: var(--inverse-muted);
 
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
