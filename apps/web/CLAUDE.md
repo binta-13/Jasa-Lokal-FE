@@ -6,9 +6,9 @@ Marketplace jasa lokal: customer cari, pesan, bayar, selesai, review. Detail len
 
 ## Batas kerja (penting)
 
-- **Hanya ubah file di `apps/web`.** Jangan menyentuh `apps/api`, `docker-compose.yml`, atau workflow CI kecuali diminta eksplisit.
-- **`packages/shared` adalah kontrak FE-BE.** Boleh dibaca dan dipakai. Perubahan hanya lewat PR terpisah dan harus diumumkan ke tim. Jangan mengubahnya sambil mengerjakan tiket UI.
-- **Jangan membuat ulang tipe atau schema** yang sudah ada di `packages/shared`. Import dari sana.
+- **Hanya ubah file di `apps/web`.** Jangan menyentuh `apps/api-gateway`, `apps/services/*`, `docker-compose.yml`, atau workflow CI kecuali diminta eksplisit.
+- **`packages/contracts` adalah kontrak FE-BE.** Boleh dibaca dan dipakai. Perubahan hanya lewat PR terpisah dan harus diumumkan ke tim. Jangan mengubahnya sambil mengerjakan tiket UI.
+- **Jangan membuat ulang tipe atau schema** yang sudah ada di `packages/contracts`. Import dari sana.
 - Jika kontrak API terasa kurang atau salah, **berhenti dan laporkan**, jangan mengarang endpoint atau field.
 - Kerjakan hanya tiket yang diminta. Tidak ada refactor atau fitur tambahan di luar tiket.
 
@@ -17,7 +17,7 @@ Marketplace jasa lokal: customer cari, pesan, bayar, selesai, review. Detail len
 - Next.js 14+ (App Router), TypeScript strict
 - Tailwind CSS v4 dengan design token (lihat `@theme` di `src/styles/globals.css` dan CSS variables di `:root`)
 - TanStack Query untuk data dari API
-- React Hook Form + Zod untuk form (schema dari `packages/shared` bila ada)
+- React Hook Form + Zod untuk form (schema dari `packages/contracts` bila ada)
 - `next/image` untuk semua gambar
 - Socket.IO client untuk chat (Sprint 3)
 - Tes: Vitest + Testing Library untuk komponen, Playwright untuk E2E
@@ -29,11 +29,11 @@ Sesuaikan jika script berubah.
 
 ```bash
 pnpm install
-pnpm --filter web dev
-pnpm --filter web lint
-pnpm --filter web test
-pnpm --filter web build
-pnpm --filter web test:e2e
+pnpm --filter @jasakita/web dev
+pnpm --filter @jasakita/web lint
+pnpm --filter @jasakita/web test
+pnpm --filter @jasakita/web build
+pnpm --filter @jasakita/web test:e2e
 ```
 
 ## Struktur `apps/web` (acuan)
@@ -88,7 +88,7 @@ ACCEPTED -> CANCELLED
 PAID -> CANCELLED
 ```
 
-Aksi yang tampil di UI mengikuti status dan peran (customer atau provider). Gunakan enum dari `packages/shared`, jangan menulis string status manual.
+Aksi yang tampil di UI mengikuti status dan peran (customer atau provider). Gunakan enum dari `packages/contracts`, jangan menulis string status manual.
 
 ## Alur Git
 
@@ -101,7 +101,7 @@ Aksi yang tampil di UI mengikuti status dan peran (customer atau provider). Guna
 1. Baca tiket di `docs/kickoff.md` dan cek wireframe terkait. **Tiket FE tanpa wireframe belum siap dikerjakan.**
 2. Untuk tiket kompleks, buat rencana dulu dan tunggu persetujuan sebelum menulis kode.
 3. Bangun UI dengan MSW jika endpoint BE belum ada, sesuai kontrak OpenAPI.
-4. Jalankan `pnpm --filter web lint` dan `pnpm --filter web test` (dan `build` bila relevan) sebelum menyatakan selesai.
+4. Jalankan `pnpm --filter @jasakita/web lint` dan `pnpm --filter @jasakita/web test` (dan `build` bila relevan) sebelum menyatakan selesai.
 5. Di akhir, ringkas: file yang diubah, asumsi yang diambil, dan hal yang perlu saya cek manual di browser.
 
 ## Di luar scope MVP

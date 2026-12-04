@@ -1,0 +1,17 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# env (hanya contoh yang boleh di-commit)
+.env
+.env.*
+!.env.example
+
+# build & test
+dist/
+coverage/
+*.tsbuildinfo
+
+# misc
+.DS_Store
+*.log

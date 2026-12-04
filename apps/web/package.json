@@ -1,8 +1,7 @@
 {
-  "name": "web",
+  "name": "@jasakita/web",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=20.9"
   },
