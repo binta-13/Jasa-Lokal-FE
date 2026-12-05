@@ -6,7 +6,7 @@
 import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { apiGet } from "./client";
+import { ApiError, apiGet } from "./client";
 import { queryKeys } from "./query-keys";
 
 const decimal = z.union([z.string(), z.number()]).transform(Number).pipe(z.number().finite());
@@ -128,6 +128,36 @@ export function providersQueryOptions(filters: ProviderFilters) {
 export function useProviders(filters: ProviderFilters) {
   // Hasil lama tetap tampil saat pindah halaman/filter, agar layout tidak melompat.
   return useQuery({ ...providersQueryOptions(filters), placeholderData: keepPreviousData });
+}
+
+// Detail provider publik: GET /api/v1/provider/:id. BE hanya mengembalikan provider VERIFIED,
+// selain itu 404 (dikenali dari status HTTP, kode error belum diketahui).
+// ASUMSI, konfirmasi ke BE: bentuk `data` sama dengan item daftar, tetapi `categories` bisa
+// tidak ikut (baris profil saja), jadi opsional dengan default [].
+const providerDetailResponseSchema = z.object({
+  data: publicProviderSchema.extend({ categories: z.array(providerCategorySchema).default([]) }),
+  error: z.null(),
+  meta: z.object({}),
+});
+
+export async function fetchProvider(id: string, { signal }: { signal?: AbortSignal } = {}): Promise<PublicProvider> {
+  const response = await apiGet(`/api/v1/provider/${encodeURIComponent(id)}`, providerDetailResponseSchema, { signal });
+  return response.data;
+}
+
+export const isNotFoundError = (error: unknown): boolean => error instanceof ApiError && error.status === 404;
+
+export function providerQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: queryKeys.provider.detail(id),
+    queryFn: ({ signal }) => fetchProvider(id, { signal }),
+    // 404 sudah final; error lain dicoba ulang sekali.
+    retry: (failureCount, error) => !isNotFoundError(error) && failureCount < 1,
+  });
+}
+
+export function useProvider(id: string) {
+  return useQuery(providerQueryOptions(id));
 }
 
 // Kategori yang punya provider terverifikasi, untuk filter /cari. Urut jumlah provider.

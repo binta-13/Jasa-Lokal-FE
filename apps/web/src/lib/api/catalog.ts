@@ -3,7 +3,7 @@
 // Kelola layanan milik provider lewat catalog-service BE (/api/v1/catalog/services).
 // Catatan BE saat ini: GET hanya mengembalikan layanan aktif, DELETE menonaktifkan
 // (soft delete), dan PATCH hanya menerima title, description, price, isActive.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { apiGet, apiRequest } from "./client";
@@ -31,12 +31,16 @@ export async function fetchProviderServices(
   return response.data;
 }
 
-export function useProviderServices(providerId: string | undefined) {
-  return useQuery({
-    queryKey: queryKeys.catalog.providerServices(providerId ?? ""),
-    queryFn: ({ signal }) => fetchProviderServices(providerId ?? "", { signal }),
-    enabled: Boolean(providerId),
+/** Layanan aktif milik satu provider. Dipakai `prefetchQuery` di server dan `useQuery` di client. */
+export function providerServicesQueryOptions(providerId: string) {
+  return queryOptions({
+    queryKey: queryKeys.catalog.providerServices(providerId),
+    queryFn: ({ signal }) => fetchProviderServices(providerId, { signal }),
   });
+}
+
+export function useProviderServices(providerId: string | undefined) {
+  return useQuery({ ...providerServicesQueryOptions(providerId ?? ""), enabled: Boolean(providerId) });
 }
 
 export type CreateServiceInput = {

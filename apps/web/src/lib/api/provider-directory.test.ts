@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 
 import { server } from "@/mocks/server";
 
-import { fetchProviders, parseProviderFilters, toProviderQueryString } from "./provider-directory";
+import {
+  fetchProvider,
+  fetchProviders,
+  isNotFoundError,
+  parseProviderFilters,
+  toProviderQueryString,
+} from "./provider-directory";
 
 describe("parseProviderFilters", () => {
   it("membaca filter valid dan memakai default", () => {
@@ -50,5 +56,34 @@ describe("fetchProviders", () => {
     expect(result.meta.total).toBe(0);
     expect(urls[0]?.pathname).toBe("/api/v1/provider");
     expect(urls[0]?.search).toBe("?q=ac&category=service-ac&sort=rating&page=2&limit=12");
+  });
+});
+
+describe("fetchProvider", () => {
+  const row = {
+    id: "p-1",
+    displayName: "Budi Teknik",
+    bio: null,
+    city: "Bandung",
+    latitude: null,
+    longitude: null,
+    ratingAvg: "4.5",
+    ratingCount: 2,
+    createdAt: "2026-12-01T00:00:00.000Z",
+  };
+
+  it("menerima baris profil tanpa categories (default [])", async () => {
+    server.use(http.get("http://api.test/api/v1/provider/p-1", () => HttpResponse.json({ data: row, error: null, meta: {} })));
+    expect(await fetchProvider("p-1")).toMatchObject({ id: "p-1", ratingAvg: 4.5, categories: [] });
+  });
+
+  it("menandai 404 dari BE sebagai not found", async () => {
+    server.use(
+      http.get("http://api.test/api/v1/provider/p-x", () =>
+        HttpResponse.json({ data: null, error: { code: "NOT_FOUND", message: "x" }, meta: {} }, { status: 404 }),
+      ),
+    );
+    const error: unknown = await fetchProvider("p-x").catch((caught: unknown) => caught);
+    expect(isNotFoundError(error)).toBe(true);
   });
 });
