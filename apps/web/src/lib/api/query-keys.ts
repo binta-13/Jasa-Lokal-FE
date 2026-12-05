@@ -10,6 +10,7 @@ export const queryKeys = {
     me: ["auth", "me"] as const,
   },
   provider: {
+    me: ["provider", "me"] as const,
     list: (filters: ProviderFilters) => ["provider", "list", filters] as const,
     categories: ["provider", "categories"] as const,
   },
