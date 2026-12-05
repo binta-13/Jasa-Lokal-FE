@@ -2,3 +2,8 @@ packages:
   - "apps/*"
   - "apps/services/*"
   - "packages/*"
+
+# msw: postinstall hanya menyalin mockServiceWorker.js ke msw.workerDirectory.
+# Tidak dipakai; worker dibuat oleh script `dev` di apps/web (msw init).
+allowBuilds:
+  msw: false
