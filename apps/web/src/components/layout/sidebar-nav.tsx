@@ -13,10 +13,10 @@ import { dashboardNavGroups, type NavGroup } from "./nav-config";
  * Navigasi sidebar dasbor. Dirender dua kali (aside desktop dan drawer mobile),
  * jadi ID label grup dibuat lewat useId agar aria-labelledby tidak bentrok.
  */
-export function SidebarNav() {
+export function SidebarNav({ groups = dashboardNavGroups }: { groups?: NavGroup[] }) {
   return (
     <nav aria-label="Dasbor" className="flex flex-col gap-6">
-      {dashboardNavGroups.map((group) => (
+      {groups.map((group) => (
         <SidebarNavGroup key={group.label} group={group} />
       ))}
     </nav>

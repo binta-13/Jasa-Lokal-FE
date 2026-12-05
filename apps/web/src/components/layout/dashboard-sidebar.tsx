@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { SidebarNav } from "./sidebar-nav";
+import { DashboardNav } from "@/components/features/dashboard/dashboard-nav";
 
 /**
  * Isi sidebar dasbor: logo dan navigasi. Server Component yang dipakai di aside
@@ -12,7 +12,7 @@ export function DashboardSidebar() {
       <Link href="/" className="self-start rounded-md px-3 text-lg font-bold text-foreground">
         Jasa<span className="text-primary">Kita</span>
       </Link>
-      <SidebarNav />
+      <DashboardNav />
     </div>
   );
 }
