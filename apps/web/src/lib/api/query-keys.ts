@@ -1,3 +1,4 @@
+import type { ProviderFilters } from "./provider-directory";
 import { normalizeSearchFilters, type SearchFilters } from "./search-params";
 
 /**
@@ -7,6 +8,10 @@ import { normalizeSearchFilters, type SearchFilters } from "./search-params";
 export const queryKeys = {
   auth: {
     me: ["auth", "me"] as const,
+  },
+  provider: {
+    list: (filters: ProviderFilters) => ["provider", "list", filters] as const,
+    categories: ["provider", "categories"] as const,
   },
   search: {
     all: ["search"] as const,
