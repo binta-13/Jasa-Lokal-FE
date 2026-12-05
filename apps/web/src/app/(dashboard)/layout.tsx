@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { SessionGate } from "@/components/features/dashboard/session-gate";
 import { DashboardHeader } from "@/components/layout/dashboard-header";
 import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
 import { SkipLink } from "@/components/layout/skip-link";
@@ -21,7 +22,7 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
         <DashboardHeader />
         {/* tabIndex -1 agar skip link memindahkan fokus ke konten. */}
         <main id="konten" tabIndex={-1} className="flex-1 px-4 py-6 focus:outline-hidden sm:px-6">
-          {children}
+          <SessionGate>{children}</SessionGate>
         </main>
       </div>
     </div>
