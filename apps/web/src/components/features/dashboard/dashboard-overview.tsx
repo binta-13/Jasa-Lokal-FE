@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 
-import { buttonClassName } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMe } from "@/lib/api/auth";
 import { useProviderServices } from "@/lib/api/catalog";
@@ -11,7 +12,6 @@ import { useMyProvider, type MyProvider } from "@/lib/api/provider";
 import { formatRating } from "@/lib/utils/format";
 
 import { ProviderStatusBadge } from "./provider-status-badge";
-import { ErrorState } from "./query-state";
 
 export function DashboardOverview() {
   const me = useMe();
@@ -115,7 +115,25 @@ function ProviderSummary({ profile }: { profile: MyProvider }) {
         <dt className="text-muted-foreground">Rating</dt>
         <dd className="text-foreground">{rating}</dd>
         <dt className="text-muted-foreground">Layanan aktif</dt>
-        <dd className="text-foreground">{services.isPending ? "…" : services.isError ? "-" : services.data.length}</dd>
+        <dd className="text-foreground">
+          {services.isPending ? (
+            "…"
+          ) : services.isError ? (
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span className="text-muted-foreground">Gagal memuat</span>
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label="Coba lagi memuat jumlah layanan"
+                onClick={() => void services.refetch()}
+              >
+                Coba lagi
+              </Button>
+            </span>
+          ) : (
+            services.data.length
+          )}
+        </dd>
       </dl>
       {profile.verificationStatus === "PENDING" && (
         <p className="text-sm text-muted-foreground">

@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { CardsSkeleton, EmptyState, ErrorState } from "@/components/features/dashboard/query-state";
+import { CardsSkeleton } from "@/components/features/dashboard/query-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { useProviderServices, type CatalogService } from "@/lib/api/catalog";
 import { isNotFoundError, useProvider, type PublicProvider } from "@/lib/api/provider-directory";
 import { formatRating, formatRupiah } from "@/lib/utils/format";

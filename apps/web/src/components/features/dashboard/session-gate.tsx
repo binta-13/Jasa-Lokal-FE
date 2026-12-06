@@ -2,10 +2,11 @@
 
 import type { ReactNode } from "react";
 
+import { ErrorState } from "@/components/ui/error-state";
 import { useMe } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
 
-import { CardsSkeleton, ErrorState } from "./query-state";
+import { CardsSkeleton } from "./query-state";
 
 /**
  * Proteksi halaman dasbor di sisi klien. Sesi dicek lewat GET /auth/me; bila access token

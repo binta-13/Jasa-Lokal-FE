@@ -6,14 +6,14 @@ import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/components/ui/toast";
+import { useNotify } from "@/components/ui/use-notify";
 import { getPostLoginPath, useRegister } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
 
 import { registerSchema, type RegisterValues } from "./auth-schemas";
 
 export function RegisterForm() {
-  const { toast } = useToast();
+  const notify = useNotify();
   const router = useRouter();
   const registerMutation = useRegister();
   const {
@@ -36,11 +36,7 @@ export function RegisterForm() {
         setError("email", { message: error.message }, { shouldFocus: true });
         return;
       }
-      toast({
-        variant: "error",
-        title: "Gagal mendaftar",
-        description: error instanceof ApiError ? error.message : "Terjadi kesalahan. Coba lagi.",
-      });
+      notify.error("Gagal mendaftar", error);
       return;
     }
     // BE langsung membuat sesi setelah daftar, jadi tidak perlu login ulang.

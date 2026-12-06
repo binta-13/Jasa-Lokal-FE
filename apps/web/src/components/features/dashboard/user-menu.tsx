@@ -4,23 +4,21 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toast";
+import { useNotify } from "@/components/ui/use-notify";
 import { useLogout, useMe } from "@/lib/api/auth";
-
-import { errorMessage } from "./query-state";
 
 /** Nama user dan tombol Keluar di header dasbor. Data dari cache GET /auth/me. */
 export function UserMenu() {
   const me = useMe();
   const logoutMutation = useLogout();
   const router = useRouter();
-  const { toast } = useToast();
+  const notify = useNotify();
 
   const onLogout = async () => {
     try {
       await logoutMutation.mutateAsync();
     } catch (error) {
-      toast({ variant: "error", title: "Gagal keluar", description: errorMessage(error) });
+      notify.error("Gagal keluar", error);
       return;
     }
     router.replace("/login");

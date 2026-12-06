@@ -3,11 +3,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm } from "react-hook-form";
 
-import { errorMessage } from "@/components/features/dashboard/query-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { useToast } from "@/components/ui/toast";
+import { useNotify } from "@/components/ui/use-notify";
 import { useReplaceAvailability, type AvailabilitySlot } from "@/lib/api/provider";
 
 import { availabilityFormSchema, DAY_OPTIONS, type AvailabilityFormValues } from "./provider-schemas";
@@ -19,7 +18,7 @@ const toFormSlots = (slots: AvailabilitySlot[]) =>
 
 /** Jadwal ketersediaan. Disimpan sekaligus: BE mengganti seluruh jadwal lama. */
 export function AvailabilityForm({ slots }: { slots: AvailabilitySlot[] }) {
-  const { toast } = useToast();
+  const notify = useNotify();
   const replaceMutation = useReplaceAvailability();
   const {
     register,
@@ -36,9 +35,9 @@ export function AvailabilityForm({ slots }: { slots: AvailabilitySlot[] }) {
   const onSubmit = async (values: AvailabilityFormValues) => {
     try {
       await replaceMutation.mutateAsync(values.slots.map((slot) => ({ ...slot, dayOfWeek: Number(slot.dayOfWeek) })));
-      toast({ variant: "success", title: "Jadwal disimpan" });
+      notify.success("Jadwal disimpan");
     } catch (error) {
-      toast({ variant: "error", title: "Gagal menyimpan jadwal", description: errorMessage(error) });
+      notify.error("Gagal menyimpan jadwal", error);
     }
   };
 

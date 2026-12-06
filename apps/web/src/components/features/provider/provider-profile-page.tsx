@@ -1,8 +1,9 @@
 "use client";
 
 import { ProviderStatusBadge } from "@/components/features/dashboard/provider-status-badge";
-import { CardsSkeleton, ErrorState } from "@/components/features/dashboard/query-state";
+import { CardsSkeleton } from "@/components/features/dashboard/query-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ErrorState } from "@/components/ui/error-state";
 import { useMyProvider } from "@/lib/api/provider";
 
 import { AvailabilityForm } from "./availability-form";

@@ -3,18 +3,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 
-import { errorMessage } from "@/components/features/dashboard/query-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/components/ui/toast";
+import { useNotify } from "@/components/ui/use-notify";
 import { useApplyProvider, useUpdateMyProvider, type MyProvider } from "@/lib/api/provider";
 
 import { providerProfileFormSchema, type ProviderProfileFormValues } from "./provider-schemas";
 
 /** Tanpa `profile`: form daftar jadi provider. Dengan `profile`: edit profil. */
 export function ProviderProfileForm({ profile }: { profile?: MyProvider }) {
-  const { toast } = useToast();
+  const notify = useNotify();
   const applyMutation = useApplyProvider();
   const updateMutation = useUpdateMyProvider();
   const {
@@ -31,17 +30,13 @@ export function ProviderProfileForm({ profile }: { profile?: MyProvider }) {
     try {
       if (profile) {
         await updateMutation.mutateAsync(values);
-        toast({ variant: "success", title: "Profil disimpan" });
+        notify.success("Profil disimpan");
       } else {
         await applyMutation.mutateAsync({ ...values, bio: values.bio || undefined });
-        toast({
-          variant: "success",
-          title: "Pendaftaran terkirim",
-          description: "Profil provider Anda menunggu verifikasi admin.",
-        });
+        notify.success("Pendaftaran terkirim", "Profil provider Anda menunggu verifikasi admin.");
       }
     } catch (error) {
-      toast({ variant: "error", title: "Gagal menyimpan profil", description: errorMessage(error) });
+      notify.error("Gagal menyimpan profil", error);
     }
   };
 
