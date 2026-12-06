@@ -3,10 +3,10 @@
 import type { Metadata } from "next";
 
 import { CategoryGrid } from "@/components/features/home/category-grid";
+import { ClosingCta } from "@/components/features/home/closing-cta";
 import { Faq } from "@/components/features/home/faq";
 import { Hero } from "@/components/features/home/hero";
 import { HowItWorks } from "@/components/features/home/how-it-works";
-import { ProviderCta } from "@/components/features/home/provider-cta";
 import { ValueProps } from "@/components/features/home/value-props";
 
 export const metadata: Metadata = {
@@ -22,8 +22,8 @@ export default function HomePage() {
       <CategoryGrid />
       <HowItWorks />
       <ValueProps />
-      <ProviderCta />
       <Faq />
+      <ClosingCta />
     </>
   );
 }
