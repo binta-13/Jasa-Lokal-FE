@@ -12,6 +12,8 @@ export const queryKeys = {
   catalog: {
     categories: ["catalog", "categories"] as const,
     providerServices: (providerId: string) => ["catalog", "services", { providerId }] as const,
+    // Di bawah ["catalog", "services"] agar ikut di-invalidate mutasi layanan.
+    service: (id: string) => ["catalog", "services", "detail", id] as const,
   },
   provider: {
     me: ["provider", "me"] as const,

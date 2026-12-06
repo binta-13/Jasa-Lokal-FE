@@ -64,6 +64,7 @@ describe("ProviderDetail", () => {
 
     const first = (await screen.findByRole("heading", { level: 3, name: "Layanan 1" })).closest("li") as HTMLElement;
     expect(first).toHaveTextContent("Rp 75.000");
+    expect(within(first).getByRole("link", { name: "Layanan 1" })).toHaveAttribute("href", "/layanan/s-1");
     expect(first).not.toHaveTextContent("/ jam");
     const second = screen.getByRole("heading", { level: 3, name: "Layanan 2" }).closest("li") as HTMLElement;
     expect(second).toHaveTextContent("Rp 50.000 / jam");

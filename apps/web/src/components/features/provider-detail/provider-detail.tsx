@@ -117,12 +117,19 @@ function ProviderServices({ providerId }: { providerId: string }) {
   );
 }
 
-// Belum ada tombol pesan: form order menyusul di JK-28.
+// Belum ada tombol pesan: form order menyusul di JK-28. Judul menaut ke detail layanan.
 function ServiceItem({ service }: { service: CatalogService }) {
   return (
     <Card as="li" className="flex flex-col">
       <CardHeader>
-        <CardTitle>{service.title}</CardTitle>
+        <CardTitle>
+          <Link
+            href={`/layanan/${encodeURIComponent(service.id)}`}
+            className="hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {service.title}
+          </Link>
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 space-y-2">
         <p className="text-sm text-muted-foreground">{service.description}</p>
