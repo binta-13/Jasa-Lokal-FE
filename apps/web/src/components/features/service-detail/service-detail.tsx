@@ -101,7 +101,8 @@ function ProviderSummary({ providerId }: { providerId: string }) {
   let content;
   if (provider.isPending) {
     content = (
-      <div aria-busy="true" aria-label="Memuat info penyedia">
+      <div role="status" aria-busy="true">
+        <span className="sr-only">Memuat info penyedia…</span>
         <Skeleton className="h-28" />
       </div>
     );

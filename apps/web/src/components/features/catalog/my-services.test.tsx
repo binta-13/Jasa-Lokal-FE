@@ -69,6 +69,8 @@ describe("MyServices", () => {
     const card = (await screen.findByText("Cuci AC Split")).closest("li") as HTMLElement;
     expect(within(card).getByText("Elektronik › Service AC")).toBeInTheDocument();
     expect(within(card).getByText(/Rp\s75\.000/)).toBeInTheDocument();
+    // h1 halaman lalu h2 per layanan, tanpa lompat level.
+    expect(within(card).getByRole("heading", { level: 2, name: "Cuci AC Split" })).toBeInTheDocument();
   });
 
   it("menambah layanan dengan providerId dan harga number", async () => {

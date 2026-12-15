@@ -69,4 +69,15 @@ describe("ProviderProfilePage", () => {
       ]),
     );
   });
+
+  it("tetap punya h1 saat memuat dan saat gagal", async () => {
+    server.use(http.get(`${API}/provider/me`, () => fail(500, "INTERNAL_ERROR", "Server sedang sibuk.")));
+    renderWithClient(<ProviderProfilePage />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Profil Provider" })).toBeInTheDocument();
+    expect(screen.getByText("Memuat…")).toBeInTheDocument();
+
+    expect(await screen.findByText("Server sedang sibuk.", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Profil Provider" })).toBeInTheDocument();
+  });
 });

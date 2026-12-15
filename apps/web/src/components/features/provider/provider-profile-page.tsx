@@ -12,8 +12,19 @@ import { ProviderProfileForm } from "./provider-profile-form";
 export function ProviderProfilePage() {
   const provider = useMyProvider();
 
-  if (provider.isPending) return <CardsSkeleton />;
-  if (provider.isError) return <ErrorState error={provider.error} onRetry={() => void provider.refetch()} />;
+  // Halaman tetap punya h1 saat memuat dan gagal.
+  if (provider.isPending || provider.isError) {
+    return (
+      <div className="max-w-3xl space-y-6">
+        <h1 className="text-2xl font-bold text-foreground">Profil Provider</h1>
+        {provider.isPending ? (
+          <CardsSkeleton />
+        ) : (
+          <ErrorState error={provider.error} onRetry={() => void provider.refetch()} />
+        )}
+      </div>
+    );
+  }
 
   const profile = provider.data;
 

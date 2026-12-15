@@ -97,7 +97,7 @@ export function MyServices() {
         {services.data?.map((service) => (
           <Card as="li" key={service.id} className="flex flex-col">
             <CardHeader>
-              <CardTitle>{service.title}</CardTitle>
+              <CardTitle as="h2">{service.title}</CardTitle>
               <CardDescription>{categoryName(service.categoryId)}</CardDescription>
             </CardHeader>
             <CardContent className="flex-1 space-y-2">

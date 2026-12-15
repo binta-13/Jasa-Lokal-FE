@@ -33,6 +33,7 @@
 
   /* Aksi */
   --primary: #dc2626; /* merah brand */
+  --primary-hover: #c81e1e; /* lebih gelap: primary/90 hanya 4.30:1 dengan teks putih */
   --primary-foreground: #ffffff;
   --secondary: #0a0a0a; /* hitam */
   --secondary-foreground: #ffffff;
@@ -82,6 +83,7 @@
   --color-ring: var(--ring);
 
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);

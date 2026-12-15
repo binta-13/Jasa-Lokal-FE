@@ -3,7 +3,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 /** Placeholder profil provider. Dipakai `loading.tsx` (streaming SSR) dan saat query masih berjalan. */
 export function ProviderDetailSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Memuat profil provider" className="space-y-8">
+    <div role="status" aria-busy="true" className="space-y-8">
+      <span className="sr-only">Memuat profil provider…</span>
       <div className="space-y-3">
         <Skeleton className="h-9 w-2/3 max-w-sm" />
         <Skeleton shape="text" className="w-32" />

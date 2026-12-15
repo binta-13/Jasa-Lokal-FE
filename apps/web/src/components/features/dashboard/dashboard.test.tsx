@@ -24,7 +24,7 @@ describe("SessionGate", () => {
   it("menampilkan konten setelah sesi valid", async () => {
     mockSession({ provider: false });
     renderWithClient(<SessionGate>Konten rahasia</SessionGate>);
-    expect(screen.getByLabelText("Memuat")).toBeInTheDocument();
+    expect(screen.getByText("Memuat…").closest("[role=status]")).toHaveAttribute("aria-busy", "true");
     expect(await screen.findByText("Konten rahasia")).toBeInTheDocument();
   });
 
