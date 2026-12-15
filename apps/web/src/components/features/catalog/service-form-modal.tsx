@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId } from "react";
+import { useId, useState, type RefObject } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Select, type SelectOption } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useNotify } from "@/components/ui/use-notify";
 import { useCreateService, useUpdateService, type CatalogService } from "@/lib/api/catalog";
+import { errorMessage } from "@/lib/api/error-message";
 
 import { PRICE_TYPE_OPTIONS, serviceFormSchema, type ServiceFormInput, type ServiceFormValues } from "./service-schemas";
 
@@ -24,15 +25,28 @@ type ServiceFormModalProps = {
   categoryOptions: SelectOption[];
   /** Diisi untuk mode edit. */
   service?: CatalogService;
+  /** Diteruskan ke Modal (lihat `returnFocusRef` di Modal). */
+  returnFocusRef?: RefObject<HTMLElement | null>;
+  /** Dipanggil setelah simpan berhasil, sebelum modal ditutup. */
+  onSaved?: () => void;
 };
 
 /**
  * Tambah atau edit layanan. Di mode edit, kategori dan tipe harga dikunci karena PATCH BE
  * hanya menerima judul, deskripsi, dan harga.
  */
-export function ServiceFormModal({ open, onClose, providerId, categoryOptions, service }: ServiceFormModalProps) {
+export function ServiceFormModal({
+  open,
+  onClose,
+  providerId,
+  categoryOptions,
+  service,
+  returnFocusRef,
+  onSaved,
+}: ServiceFormModalProps) {
   const formId = useId();
   const notify = useNotify();
+  const [submitError, setSubmitError] = useState<string>();
   const createMutation = useCreateService();
   const updateMutation = useUpdateService();
   const {
@@ -54,10 +68,12 @@ export function ServiceFormModal({ open, onClose, providerId, categoryOptions, s
 
   const close = () => {
     reset();
+    setSubmitError(undefined);
     onClose();
   };
 
   const onSubmit = async ({ price, ...values }: ServiceFormValues) => {
+    setSubmitError(undefined);
     try {
       if (service) {
         await updateMutation.mutateAsync({
@@ -71,9 +87,11 @@ export function ServiceFormModal({ open, onClose, providerId, categoryOptions, s
         await createMutation.mutateAsync({ ...values, providerId, price: Number(price) });
         notify.success("Layanan ditambahkan");
       }
+      onSaved?.();
       close();
     } catch (error) {
-      notify.error("Gagal menyimpan layanan", error);
+      // Inline, bukan toast: modal masih terbuka (lihat Modal `error`).
+      setSubmitError(`Gagal menyimpan layanan. ${errorMessage(error)}`);
     }
   };
 
@@ -84,6 +102,8 @@ export function ServiceFormModal({ open, onClose, providerId, categoryOptions, s
       title={service ? "Edit layanan" : "Tambah layanan"}
       size="lg"
       closeOnBackdropClick={false}
+      error={submitError}
+      returnFocusRef={returnFocusRef}
       footer={
         <>
           <Button variant="outline" onClick={close} disabled={isSubmitting}>

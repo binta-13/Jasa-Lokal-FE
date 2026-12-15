@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 
 import { cn } from "@/lib/utils/cn";
 
@@ -22,6 +22,17 @@ export type ModalProps = {
   description?: string;
   children?: ReactNode;
   footer?: ReactNode;
+  /**
+   * Pesan error (mis. simpan gagal), tampil sebagai `role="alert"` di atas footer, di luar area
+   * scroll. Jangan pakai toast untuk ini: selama modal terbuka, region toast di luar `<dialog>`
+   * inert (tidak diumumkan) dan tertutup backdrop.
+   */
+  error?: string;
+  /**
+   * Bila `current` terisi saat modal ditutup, fokus pindah ke sana, bukan ke pemicu. Isi hanya bila
+   * pemicu akan hilang (mis. tombol Hapus pada item yang baru dihapus); biarkan null untuk batal.
+   */
+  returnFocusRef?: RefObject<HTMLElement | null>;
   size?: ModalSize;
   closeOnBackdropClick?: boolean;
   className?: string;
@@ -31,7 +42,7 @@ export type ModalProps = {
  * Modal berbasis `<dialog>` native dengan `showModal()`: browser membuat konten
  * di luar modal inert (focus trap) dan menempatkannya di top layer.
  * Fokus awal ke elemen fokusable pertama (tombol tutup), kecuali ada `autoFocus`
- * di konten. Fokus dikembalikan ke elemen pemicu saat modal ditutup.
+ * di konten. Saat ditutup, fokus kembali ke elemen pemicu, kecuali `returnFocusRef` terisi.
  */
 export function Modal({
   open,
@@ -40,6 +51,8 @@ export function Modal({
   description,
   children,
   footer,
+  error,
+  returnFocusRef,
   size = "md",
   closeOnBackdropClick = true,
   className,
@@ -49,17 +62,28 @@ export function Modal({
   const titleId = useId();
   const descriptionId = useId();
 
-  useEffect(() => {
+  // Layout effect: dialog tertutup di commit yang sama dengan state penutupnya, sehingga toast
+  // yang dipicu bersamaan (mis. "Layanan disimpan") masuk saat halaman sudah tidak inert.
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || !open) return;
 
-    const returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // Ref yang berlaku saat modal dibuka. `.current`-nya sengaja dibaca saat menutup: tujuan
+    // fokus harus elemen yang masih ada di halaman pada saat itu.
+    const fallbackRef = returnFocusRef;
     if (!dialog.open) dialog.showModal();
 
     return () => {
       if (dialog.open) dialog.close();
-      if (returnFocusTo?.isConnected) returnFocusTo.focus();
+      // Pemicu tidak bisa dicek di sini: daftar yang memuatnya sering baru di-render ulang
+      // setelah modal tertutup. Jadi pemanggil yang memutuskan lewat isi returnFocusRef.
+      const fallback = fallbackRef?.current;
+      const target = fallback?.isConnected ? fallback : opener;
+      if (target?.isConnected) target.focus();
     };
+    // Mengganti returnFocusRef tidak boleh menutup lalu membuka ulang dialog.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   return (
@@ -131,6 +155,11 @@ export function Modal({
           </Button>
         </div>
         <div className="overflow-y-auto px-4 py-4 sm:px-6">{children}</div>
+        {error && (
+          <p role="alert" className="px-4 pb-3 text-sm text-destructive sm:px-6">
+            {error}
+          </p>
+        )}
         {footer && (
           <div className="flex flex-col-reverse gap-2 border-t px-4 py-3 sm:flex-row sm:justify-end sm:px-6">
             {footer}

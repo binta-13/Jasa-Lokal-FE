@@ -21,7 +21,10 @@ export type ToastOptions = {
   title: string;
   description?: string;
   variant?: ToastVariant;
-  /** Milidetik sebelum toast hilang sendiri. `Infinity` = tidak auto-dismiss. */
+  /**
+   * Milidetik sebelum toast hilang sendiri. `Infinity` = tidak auto-dismiss.
+   * Default: 5 detik, kecuali `error` yang tetap tampil sampai ditutup (WCAG 2.2.1).
+   */
   duration?: number;
 };
 
@@ -62,11 +65,26 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toast = useCallback(
-    ({ title, description, variant = "info", duration = DEFAULT_DURATION }: ToastOptions) => {
+    ({
+      title,
+      description,
+      variant = "info",
+      duration = variant === "error" ? Infinity : DEFAULT_DURATION,
+    }: ToastOptions) => {
       counterRef.current += 1;
       const id = `toast-${counterRef.current}`;
-      // Lebih dari batas: toast terlama dibuang, bukan diantre.
-      setToasts((current) => [...current, { id, title, description, variant, duration }].slice(-MAX_VISIBLE));
+      const item: ToastItem = { id, title, description, variant, duration };
+      setToasts((current) =>
+        [
+          // Toast identik digabung: yang lama diganti, bukan ditumpuk. Toast baru tetap
+          // dimasukkan ulang agar screen reader mengumumkannya lagi (mis. simpan gagal dua kali).
+          ...current.filter(
+            (other) => !(other.variant === variant && other.title === title && other.description === description),
+          ),
+          item,
+          // Lebih dari batas: toast terlama dibuang, bukan diantre.
+        ].slice(-MAX_VISIBLE),
+      );
       return id;
     },
     [],

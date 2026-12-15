@@ -1,7 +1,38 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { Button } from "./button";
 import { Modal } from "./modal";
+
+/** Pemicu yang bisa hilang saat modal ditutup, seperti tombol Hapus pada item yang dihapus. */
+function RemovableTrigger({ withFallback }: { withFallback: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [triggerShown, setTriggerShown] = useState(true);
+  const fallbackRef = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <Button ref={fallbackRef}>Tambah</Button>
+      {triggerShown && <Button onClick={() => setOpen(true)}>Hapus</Button>}
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Hapus?"
+        returnFocusRef={withFallback ? fallbackRef : undefined}
+        footer={
+          <Button
+            onClick={() => {
+              setTriggerShown(false);
+              setOpen(false);
+            }}
+          >
+            Ya
+          </Button>
+        }
+      />
+    </>
+  );
+}
 
 describe("Modal", () => {
   it("bernama sesuai title, dan Esc memanggil onClose tanpa menutup sendiri", () => {
@@ -19,5 +50,34 @@ describe("Modal", () => {
     fireEvent(dialog, new Event("cancel", { cancelable: true }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(dialog).toHaveAttribute("open");
+  });
+
+  it("menampilkan error sebagai alert di dalam dialog", () => {
+    render(
+      <Modal open onClose={vi.fn()} title="Tambah layanan" error="Gagal menyimpan layanan. Server sibuk.">
+        Isi
+      </Modal>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Tambah layanan" });
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Gagal menyimpan layanan. Server sibuk.");
+  });
+
+  it("mengembalikan fokus ke pemicu saat ditutup", () => {
+    render(<RemovableTrigger withFallback={false} />);
+    const trigger = screen.getByRole("button", { name: "Hapus" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(trigger).toHaveFocus();
+  });
+
+  it("memindahkan fokus ke returnFocusRef bila pemicunya hilang", () => {
+    render(<RemovableTrigger withFallback />);
+    const trigger = screen.getByRole("button", { name: "Hapus" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "Ya" }));
+    expect(screen.queryByRole("button", { name: "Hapus" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tambah" })).toHaveFocus();
   });
 });
