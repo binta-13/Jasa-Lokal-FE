@@ -5,35 +5,61 @@ import { describe, expect, it } from "vitest";
 
 // Menjaga kontras WCAG AA pasangan token penting di :root globals.css (juga untuk dark mode nanti).
 // __dirname, bukan import.meta.url: di environment jsdom URL modul bukan file://.
-const css = readFileSync(join(__dirname, "globals.css"), "utf8");
-const root = css.match(/:root\s*{([\s\S]*?)\n}/)?.[1] ?? "";
+const read = (path: string) => readFileSync(join(__dirname, path), "utf8");
+const root = read("globals.css").match(/:root\s*{([\s\S]*?)\n}/)?.[1] ?? "";
 const tokens = Object.fromEntries([...root.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})\b/gi)].map(([, name, hex]) => [name, hex]));
 
-function luminance(hex: string): number {
-  const channels = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
-  const [r = 0, g = 0, b = 0] = channels.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+type Rgb = [number, number, number];
+
+function rgb(token: string): Rgb {
+  const hex = tokens[token];
+  if (!hex) throw new Error(`Token tidak ditemukan: --${token}`);
+  return [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16)) as Rgb;
+}
+
+/** Warna `top` dengan opacity `alpha` di atas `bottom`. */
+const over = (top: Rgb, bottom: Rgb, alpha: number): Rgb =>
+  top.map((channel, index) => channel * alpha + bottom[index]! * (1 - alpha)) as Rgb;
+
+function luminance(color: Rgb): number {
+  const [r, g, b] = color.map((value) => {
+    const c = value / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as Rgb;
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function contrast(foreground: string, background: string): number {
-  const fg = tokens[foreground];
-  const bg = tokens[background];
-  if (!fg || !bg) throw new Error(`Token tidak ditemukan: --${fg ? background : foreground}`);
-  const [light, dark] = [luminance(fg), luminance(bg)].sort((a, b) => b - a) as [number, number];
+function ratio(a: Rgb, b: Rgb): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
   return (light + 0.05) / (dark + 0.05);
 }
 
+/** Opacity dari class komponen (mis. `opacity-85` -> 0.85), agar test ikut gagal bila class-nya berubah. */
+function classAlpha(path: string, pattern: RegExp): number {
+  const match = read(path).match(pattern);
+  if (!match?.[1]) throw new Error(`Class opacity tidak ditemukan di ${path}`);
+  return Number(match[1]) / 100;
+}
+
 // [foreground, background, rasio minimum]: 4.5 untuk teks, 3 untuk elemen UI non-teks.
+// Teks disabled (opacity-50 pada tombol, field, pagination nonaktif) dikecualikan WCAG.
 const pairs: [string, string, number][] = [
   ["foreground", "background", 4.5],
-  ["muted-foreground", "background", 4.5],
+  ["foreground", "surface", 4.5],
+  ["foreground", "muted", 4.5],
+  ["muted-foreground", "background", 4.5], // juga placeholder field (latar input selalu background)
   ["muted-foreground", "surface", 4.5],
+  ["muted-foreground", "muted", 4.5],
   ["accent-foreground", "accent", 4.5],
   ["primary-foreground", "primary", 4.5],
   ["primary-foreground", "primary-hover", 4.5],
   ["primary", "background", 4.5],
-  ["destructive", "background", 4.5],
+  ["primary", "surface", 4.5],
+  ["secondary-foreground", "secondary", 4.5],
+  ["destructive", "background", 4.5], // juga garis kiri toast error
+  ["destructive", "surface", 4.5],
   ["destructive-foreground", "destructive", 4.5],
+  ["warning-foreground", "warning", 4.5],
   ["inverse-foreground", "inverse", 4.5],
   ["inverse-muted", "inverse", 4.5],
   ["input", "background", 3],
@@ -41,10 +67,35 @@ const pairs: [string, string, number][] = [
   ["ring", "background", 3],
   ["ring", "surface", 3],
   ["ring", "inverse", 3],
+  ["primary", "inverse", 3], // garis bawah hover link CTA
+  ["success-foreground", "success", 3], // ikon di ilustrasi
+  ["success", "background", 3], // garis kiri toast
+  ["warning", "background", 3],
 ];
 
 describe("kontras token warna", () => {
   it.each(pairs)("%s di atas %s minimal %s:1", (foreground, background, minimum) => {
-    expect(contrast(foreground, background)).toBeGreaterThanOrEqual(minimum);
+    expect(ratio(rgb(foreground), rgb(background))).toBeGreaterThanOrEqual(minimum);
+  });
+});
+
+describe("kontras teks dengan opacity", () => {
+  const searchPath = "../components/features/search/provider-search.tsx";
+  const buttonPath = "../components/ui/button.tsx";
+  const background = rgb("background");
+
+  it("hasil pencarian yang sedang dimuat ulang tetap terbaca", () => {
+    const fade = classAlpha(searchPath, /isPlaceholderData && "opacity-(\d+)"/);
+    for (const token of ["foreground", "muted-foreground"]) {
+      expect(ratio(over(rgb(token), background, fade), background), token).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each([
+    ["secondary", /hover:bg-secondary\/(\d+)/],
+    ["destructive", /hover:bg-destructive\/(\d+)/],
+  ] as const)("teks di atas hover %s tetap terbaca", (variant, pattern) => {
+    const hover = over(rgb(variant), background, classAlpha(buttonPath, pattern));
+    expect(ratio(rgb(`${variant}-foreground`), hover)).toBeGreaterThanOrEqual(4.5);
   });
 });

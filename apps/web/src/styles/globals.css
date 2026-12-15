@@ -48,7 +48,7 @@
   /* Status */
   --success: #15803d;
   --success-foreground: #ffffff;
-  --warning: #f59e0b;
+  --warning: #d97706; /* #f59e0b hanya 2.15:1 terhadap putih (garis kiri toast) */
   --warning-foreground: #0a0a0a;
   --destructive: #b91c1c; /* lebih tua dari primary agar aksi berbahaya tetap terbedakan */
   --destructive-foreground: #ffffff;

@@ -141,7 +141,7 @@ function Results({ filters, query }: { filters: ProviderFilters; query: ReturnTy
   }
 
   return (
-    <section aria-labelledby="hasil-title" className={cn("space-y-4", query.isPlaceholderData && "opacity-60")}>
+    <section aria-labelledby="hasil-title" className={cn("space-y-4", query.isPlaceholderData && "opacity-85")}>
       <h2 id="hasil-title" className="text-sm text-muted-foreground">
         {meta.total} provider ditemukan
       </h2>
