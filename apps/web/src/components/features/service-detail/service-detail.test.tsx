@@ -62,7 +62,7 @@ const renderWithBoundary = (id = ID) =>
   );
 
 describe("ServiceDetail", () => {
-  it("menampilkan harga per jam, provider, dan tombol Pesan yang belum aktif", async () => {
+  it("menampilkan harga per jam, provider, dan tautan Pesan ke form order", async () => {
     mockApi();
     renderWithClient(<ServiceDetail id={ID} />);
 
@@ -70,9 +70,8 @@ describe("ServiceDetail", () => {
     expect(screen.getByText("Rp 50.000", { exact: false }).closest("p")).toHaveTextContent("Rp 50.000 / jam");
     expect(screen.getByText("Kerak dan jamur dibersihkan.")).toBeInTheDocument();
 
-    const order = screen.getByRole("button", { name: "Pesan layanan" });
-    expect(order).toBeDisabled();
-    expect(order).toHaveAccessibleDescription("Pemesanan online segera tersedia.");
+    expect(screen.getByRole("link", { name: "Pesan layanan" })).toHaveAttribute("href", `/layanan/${ID}/pesan`);
+    expect(screen.queryByText(/segera tersedia/)).not.toBeInTheDocument();
 
     expect(await screen.findByText("Belum ada ulasan")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Lihat profil Bersih Jaya" })).toHaveAttribute(

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
+import { buttonClassName } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,7 +51,9 @@ export function ServiceDetail({ id }: { id: string }) {
         </h2>
         <p className="whitespace-pre-line text-foreground">{data.description}</p>
       </section>
-      <OrderPlaceholder />
+      <div>
+        <OrderLink serviceId={data.id} />
+      </div>
       <ProviderSummary providerId={data.providerId} />
     </article>
   );
@@ -81,17 +83,13 @@ function CategoryChip({ categoryId }: { categoryId: string }) {
   );
 }
 
-// Penanda saja: form order dibangun di JK-28 setelah API order BE tersedia.
-function OrderPlaceholder() {
+// Tampil untuk semua orang. Login dan cek layanan milik sendiri ada di halaman /pesan, agar
+// halaman publik ini tidak memanggil endpoint terproteksi.
+function OrderLink({ serviceId }: { serviceId: string }) {
   return (
-    <div className="space-y-2">
-      <Button size="lg" disabled aria-describedby="pesan-info">
-        Pesan layanan
-      </Button>
-      <p id="pesan-info" className="text-sm text-muted-foreground">
-        Pemesanan online segera tersedia.
-      </p>
-    </div>
+    <Link href={`/layanan/${encodeURIComponent(serviceId)}/pesan`} className={buttonClassName({ size: "lg" })}>
+      Pesan layanan
+    </Link>
   );
 }
 
