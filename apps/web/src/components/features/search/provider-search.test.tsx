@@ -62,6 +62,7 @@ describe("ProviderSearch", () => {
     mockList([provider(1)], { page: 1, total: 1, totalPages: 1 });
     renderWithClient(<ProviderSearch filters={{ sort: "rating", page: 1 }} />);
 
+    expect(await screen.findByRole("link", { name: "Provider 1" })).toHaveAttribute("href", "/provider/p-1");
     const chips = await screen.findByRole("list", { name: "Kategori Provider 1" });
     expect(within(chips).getByRole("link", { name: "Cuci Sofa & Kasur" })).toHaveAttribute(
       "href",

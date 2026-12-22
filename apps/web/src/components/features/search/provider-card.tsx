@@ -4,14 +4,24 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PublicProvider } from "@/lib/api/provider-directory";
 import { formatRating } from "@/lib/utils/format";
 
-/** Kartu provider di hasil pencarian. Belum bisa diklik: halaman profil publik menyusul (JK-27). */
+/**
+ * Kartu provider di hasil pencarian. Judul adalah link ke profil publik; kartu tidak dibungkus
+ * satu link karena chip kategori di dalamnya juga link.
+ */
 export function ProviderCard({ provider }: { provider: PublicProvider }) {
   const hasRating = provider.ratingCount > 0;
 
   return (
     <Card as="li" className="flex flex-col">
       <CardHeader className="space-y-1">
-        <CardTitle>{provider.displayName}</CardTitle>
+        <CardTitle>
+          <Link
+            href={`/provider/${encodeURIComponent(provider.id)}`}
+            className="rounded-sm hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            {provider.displayName}
+          </Link>
+        </CardTitle>
         <p className="text-sm text-muted-foreground">{provider.city}</p>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
