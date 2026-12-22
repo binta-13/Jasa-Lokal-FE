@@ -5,6 +5,27 @@ export function formatRupiah(value: number): string {
   return rupiah.format(value).replace(/\s/g, " ");
 }
 
+/**
+ * "2026-12-23T03:00:00Z" -> "Rabu, 23 Desember 2026 pukul 10.00 WIB" (zona browser, atau
+ * `timeZone` bila diberikan). ISO yang tidak valid dikembalikan apa adanya.
+ */
+export function formatDateTime(iso: string, timeZone?: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: "short",
+    timeZone,
+  })
+    .format(date)
+    .replace(/\s/g, " ");
+}
+
 const ratingFormat = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** 4.55 -> "4,6". Dibulatkan dulu karena 4.55 tersimpan sebagai 4.5499… (toFixed memberi 4.5). */
