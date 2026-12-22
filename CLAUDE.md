@@ -64,7 +64,7 @@ Perintah Prisma (migrate, seed) menunggu keputusan TL: belum ditentukan service 
 3. **Status pembayaran hanya diubah dari webhook gateway**, tidak pernah dari request klien. Webhook wajib verifikasi signature dan idempotent.
 4. **Cek kepemilikan di setiap endpoint order dan chat** (cegah IDOR). Customer hanya akses order miliknya, provider hanya order untuk layanannya.
 5. **Validasi semua input dengan Zod** di batas API. Jangan percaya data dari klien.
-6. **Auth:** JWT di httpOnly cookie. Peran: `USER`, `PROVIDER` (mode provider pada akun yang sama), `ADMIN`.
+6. **Auth:** JWT Bearer, tanpa cookie (keputusan TL, JK-15d). Login/register/refresh mengembalikan `accessToken` (15 menit) dan `refreshToken` (7 hari, dirotasi, sekali pakai) di body; endpoint terproteksi memakai header `Authorization: Bearer <accessToken>`. Di web: access token hanya di memori, refresh token di localStorage, keduanya hanya lewat `apps/web/src/lib/api/token-store.ts`. Peran: `USER`, `PROVIDER` (mode provider pada akun yang sama), `ADMIN`.
 7. **Upload gambar** lewat presigned URL dengan batas ukuran dan tipe file.
 
 ### State machine order
