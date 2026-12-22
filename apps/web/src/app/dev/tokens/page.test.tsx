@@ -1,11 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import HomePage from "@/app/page";
+import TokensPreviewPage from "./page.dev";
 
-describe("HomePage", () => {
+describe("TokensPreviewPage", () => {
   it("menampilkan pratinjau design token", () => {
-    render(<HomePage />);
+    render(<TokensPreviewPage />);
 
     expect(screen.getByRole("heading", { level: 1, name: "JasaKita" })).toBeInTheDocument();
     for (const section of ["Warna", "Tipografi", "Radius", "Shadow"]) {

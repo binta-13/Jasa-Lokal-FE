@@ -8,10 +8,12 @@ const eslintConfig = [
     rules: {
       "no-console": ["error", { allow: ["warn", "error"] }],
       "@typescript-eslint/no-explicit-any": "error",
+      // Semua gambar lewat next/image (ukuran, lazy-load, format modern).
+      "@next/next/no-img-element": "error",
     },
   },
   {
-    ignores: [".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"],
+    ignores: [".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts", "public/mockServiceWorker.js"],
   },
 ];
 

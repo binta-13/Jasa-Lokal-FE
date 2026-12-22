@@ -1,5 +1,11 @@
-// Halaman sementara untuk memverifikasi design token (JK-06).
-// Akan diganti home page di JK-25.
+// Pratinjau design token (JK-06). Hanya tersedia saat `next dev`:
+// ekstensi `.dev.tsx` tidak terdaftar di pageExtensions saat build (lihat next.config.ts).
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Pratinjau token",
+  robots: { index: false, follow: false },
+};
 
 const colorTokens = [
   { name: "background", className: "bg-background" },
@@ -11,9 +17,12 @@ const colorTokens = [
   { name: "input", className: "bg-input" },
   { name: "ring", className: "bg-ring" },
   { name: "primary", className: "bg-primary" },
+  { name: "primary-hover", className: "bg-primary-hover" },
   { name: "primary-foreground", className: "bg-primary-foreground" },
   { name: "secondary", className: "bg-secondary" },
   { name: "accent", className: "bg-accent" },
+  { name: "inverse", className: "bg-inverse" },
+  { name: "inverse-muted", className: "bg-inverse-muted" },
   { name: "success", className: "bg-success" },
   { name: "warning", className: "bg-warning" },
   { name: "destructive", className: "bg-destructive" },
@@ -41,7 +50,7 @@ const shadowTokens = [
   { name: "shadow-lg", className: "shadow-lg" },
 ] as const;
 
-export default function HomePage() {
+export default function TokensPreviewPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-12 px-4 py-10 sm:px-6">
       <header className="space-y-2">

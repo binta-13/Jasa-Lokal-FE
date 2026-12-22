@@ -1,0 +1,28 @@
+import type { ProviderFilters } from "./provider-directory";
+import { normalizeSearchFilters, type SearchFilters } from "./search-params";
+
+/**
+ * Query key terpusat. Filter dinormalisasi agar URL yang setara
+ * (mis. `/cari` dan `/cari?sort=relevance`) memakai cache yang sama.
+ */
+export const queryKeys = {
+  auth: {
+    me: ["auth", "me"] as const,
+  },
+  catalog: {
+    categories: ["catalog", "categories"] as const,
+    providerServices: (providerId: string) => ["catalog", "services", { providerId }] as const,
+    // Di bawah ["catalog", "services"] agar ikut di-invalidate mutasi layanan.
+    service: (id: string) => ["catalog", "services", "detail", id] as const,
+  },
+  provider: {
+    me: ["provider", "me"] as const,
+    list: (filters: ProviderFilters) => ["provider", "list", filters] as const,
+    detail: (id: string) => ["provider", "detail", id] as const,
+    categories: ["provider", "categories"] as const,
+  },
+  search: {
+    all: ["search"] as const,
+    services: (filters: SearchFilters) => ["search", "services", normalizeSearchFilters(filters)] as const,
+  },
+};
