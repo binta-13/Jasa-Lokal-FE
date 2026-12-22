@@ -1,13 +1,19 @@
 // SEMENTARA, pindahkan ke packages/contracts setelah JK-04.
 //
-// Kontrak auth BE (Jasa-Lokal-BE, auth-service lewat gateway): sesi disimpan BE sebagai
-// httpOnly cookie. Respons login/register hanya berisi `user`; tidak ada token di body.
+// Kontrak auth BE (Jasa-Lokal-BE, auth-service lewat gateway): tanpa cookie. Login, register,
+// dan refresh mengembalikan `user` beserta `accessToken` (berlaku `expiresIn` detik) dan
+// `refreshToken` (dirotasi, sekali pakai) di body. Endpoint terproteksi memakai header
+// `Authorization: Bearer`. Token disimpan lewat token-store.ts dan tidak pernah dikembalikan
+// ke komponen atau query cache.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { apiRequest } from "./client";
+import { ApiError, apiRequest, refreshSession, sessionTokensSchema } from "./client";
 import { queryKeys } from "./query-keys";
+import { clearSession, getRefreshToken, setSession } from "./token-store";
 
+// BE saat ini hanya mengirim USER | ADMIN. PROVIDER belum diputuskan (lihat JK-15d); mode
+// provider di FE ditentukan dari GET /provider/me, bukan dari peran ini.
 export const userRoleSchema = z.enum(["USER", "PROVIDER", "ADMIN"]);
 
 export const authUserSchema = z.object({
@@ -15,11 +21,12 @@ export const authUserSchema = z.object({
   name: z.string(),
   email: z.string(),
   role: userRoleSchema,
+  avatarUrl: z.string().nullable(),
 });
 export type AuthUser = z.infer<typeof authUserSchema>;
 
 const authResponseSchema = z.object({
-  data: z.object({ user: authUserSchema }),
+  data: sessionTokensSchema.extend({ user: authUserSchema, expiresIn: z.number().int().positive() }),
   error: z.null(),
   meta: z.object({}),
 });
@@ -27,14 +34,19 @@ const authResponseSchema = z.object({
 export type LoginInput = { email: string; password: string };
 export type RegisterInput = { name: string; email: string; phone: string; password: string };
 
-export async function login(input: LoginInput): Promise<AuthUser> {
-  const response = await apiRequest("/api/v1/auth/login", authResponseSchema, { method: "POST", body: input });
-  return response.data.user;
+/** Simpan token dari respons login/register; yang dikembalikan hanya `user`. */
+async function startSession(path: string, input: LoginInput | RegisterInput): Promise<AuthUser> {
+  const { data } = await apiRequest(path, authResponseSchema, { method: "POST", body: input });
+  setSession({ accessToken: data.accessToken, refreshToken: data.refreshToken });
+  return data.user;
 }
 
-export async function registerAccount(input: RegisterInput): Promise<AuthUser> {
-  const response = await apiRequest("/api/v1/auth/register", authResponseSchema, { method: "POST", body: input });
-  return response.data.user;
+export function login(input: LoginInput): Promise<AuthUser> {
+  return startSession("/api/v1/auth/login", input);
+}
+
+export function registerAccount(input: RegisterInput): Promise<AuthUser> {
+  return startSession("/api/v1/auth/register", input);
 }
 
 function useAuthMutation<TInput>(mutationFn: (input: TInput) => Promise<AuthUser>) {
@@ -58,7 +70,6 @@ export function useRegister() {
 /** GET /auth/me: field lebih lengkap daripada `user` di respons login. */
 export const meSchema = authUserSchema.extend({
   phone: z.string().nullable(),
-  avatarUrl: z.string().nullable(),
 });
 export type Me = z.infer<typeof meSchema>;
 
@@ -77,16 +88,40 @@ export function useMe() {
   return useQuery({ queryKey: queryKeys.auth.me, queryFn: ({ signal }) => fetchMe({ signal }), retry: false });
 }
 
+/**
+ * Cabut refresh token perangkat ini saja (dengan body `{ refreshToken }`; tanpa body BE
+ * mencabut semua sesi user). Dibaca saat dipanggil agar memakai token hasil rotasi terbaru.
+ */
+function postLogout(refreshToken: string): Promise<void> {
+  return apiRequest("/api/v1/auth/logout", z.undefined(), { method: "POST", body: { refreshToken } });
+}
+
+/** Token lokal selalu dibersihkan, walau request ke BE gagal (401, 5xx, jaringan putus). */
 export async function logout(): Promise<void> {
-  await apiRequest("/api/v1/auth/logout", z.undefined(), { method: "POST" });
+  try {
+    const refreshToken = getRefreshToken();
+    // Tidak ada sesi lokal yang bisa dicabut.
+    if (!refreshToken) return;
+    try {
+      await postLogout(refreshToken);
+    } catch (error) {
+      // Access token kedaluwarsa atau belum ada (setelah reload): refresh sekali lalu ulangi.
+      if (!(error instanceof ApiError && error.status === 401)) throw error;
+      await refreshSession();
+      const rotated = getRefreshToken();
+      if (rotated) await postLogout(rotated);
+    }
+  } finally {
+    clearSession();
+  }
 }
 
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: logout,
-    // Cookie sudah dihapus BE; cache sesi lama ikut dibuang.
-    onSuccess: () => queryClient.clear(),
+    // Sesi lokal sudah dibersihkan (berhasil maupun gagal); cache sesi lama ikut dibuang.
+    onSettled: () => queryClient.clear(),
   });
 }
 
