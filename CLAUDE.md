@@ -8,7 +8,7 @@ Detail lengkap (goals, desain sistem, tiket, aturan tim) ada di `docs/kickoff.md
 
 - **Monorepo:** pnpm workspace
 - **Web (`apps/web`):** Next.js 14+ (App Router), TypeScript, Tailwind, TanStack Query, React Hook Form + Zod, next/image
-- **API (`apps/api`):** Node.js 20, **Fastify**, TypeScript, Prisma, Zod, Socket.IO, BullMQ
+- **API (`apps/api-gateway`, `apps/services/*`):** Node.js 20, **Fastify**, TypeScript, Prisma, Zod, Socket.IO, BullMQ
 - **Data:** PostgreSQL (+ pg_trgm), Redis, object storage S3-compatible (MinIO untuk lokal)
 - **Pembayaran:** **Midtrans** Snap (sandbox)
 - **Pencarian jarak:** **Haversine** untuk MVP (PostGIS ditunda)
@@ -21,15 +21,24 @@ Detail lengkap (goals, desain sistem, tiket, aturan tim) ada di `docs/kickoff.md
 ```
 jasakita/
 ├── apps/
-│   ├── web/        # Next.js
-│   └── api/        # Fastify API
+│   ├── web/            # Next.js (@jasakita/web)
+│   ├── api-gateway/    # README saja, belum ada kode
+│   └── services/       # *-service: auth, provider, catalog, search, order,
+│                       # payment, chat, review, admin, notification (README saja)
 ├── packages/
-│   └── shared/     # Zod schema, tipe TS, enum status (kontrak FE-BE)
-├── docs/
-│   └── kickoff.md
-├── docker-compose.yml
-└── .github/workflows/
+│   ├── contracts/      # @jasakita/contracts: Zod schema, tipe, event (kontrak FE-BE)
+│   ├── observability/  # README saja
+│   ├── config/         # README saja
+│   └── tooling/        # README saja
+├── infra/              # docker, k8s, scripts
+├── docs/               # kickoff.md, architecture, api, decisions, runbooks
+├── .github/workflows/
+├── docker-compose.yml  # Postgres, Redis, RabbitMQ, MinIO (kerangka awal)
+├── pnpm-workspace.yaml
+└── tsconfig.base.json
 ```
+
+Arsitektur microservices: `docs/architecture/microservices-architecture.md`.
 
 ## Perintah umum
 
@@ -37,19 +46,20 @@ Sesuaikan jika script berubah.
 
 ```bash
 pnpm install
-docker compose up -d        # Postgres, Redis, MinIO
-pnpm dev                    # jalankan web + api
+docker compose up -d        # Postgres, Redis, RabbitMQ, MinIO
+pnpm dev:web                # jalankan web
 pnpm lint
+pnpm typecheck
 pnpm test
 pnpm build
-pnpm --filter api prisma migrate dev
-pnpm --filter api prisma db seed
-pnpm --filter web test:e2e  # Playwright
+pnpm --filter @jasakita/web test:e2e  # Playwright
 ```
+
+Perintah Prisma (migrate, seed) menunggu keputusan TL: belum ditentukan service mana yang memegang skema database.
 
 ## Aturan arsitektur (wajib dipatuhi)
 
-1. **Kontrak API ada di `packages/shared`.** Zod schema, tipe, dan enum status didefinisikan di sana, lalu dipakai FE dan BE. Jangan duplikasi tipe di `apps/`. Perubahan kontrak harus memperbarui OpenAPI juga.
+1. **Kontrak API ada di `packages/contracts`.** Zod schema, tipe, dan enum status didefinisikan di sana, lalu dipakai FE dan BE. Jangan duplikasi tipe di `apps/`. Perubahan kontrak harus memperbarui OpenAPI juga.
 2. **Status order hanya berubah lewat `transition(order, event, actor)`.** Jangan `UPDATE` kolom `status` langsung. Setiap transisi dicatat di `AuditLog`.
 3. **Status pembayaran hanya diubah dari webhook gateway**, tidak pernah dari request klien. Webhook wajib verifikasi signature dan idempotent.
 4. **Cek kepemilikan di setiap endpoint order dan chat** (cegah IDOR). Customer hanya akses order miliknya, provider hanya order untuk layanannya.

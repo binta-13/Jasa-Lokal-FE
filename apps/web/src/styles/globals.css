@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+/*
+ * Design token JasaKita, dua lapis:
+ *
+ * 1. :root berisi nilai mentah (palet). Untuk mengganti palet, cukup ubah
+ *    nilai di sini. Dark mode (JK-45) nanti cukup menimpa variabel yang sama
+ *    di selector lain, misalnya [data-theme="dark"], tanpa menyentuh @theme.
+ * 2. @theme inline memetakan variabel itu ke utility Tailwind
+ *    (bg-primary, text-muted-foreground, rounded-lg, shadow-md, ...).
+ *
+ * Palet bawaan Tailwind direset (--color-*: initial) supaya hanya warna token
+ * yang tersedia sebagai utility.
+ */
+
+:root {
+  /*
+   * Palet brand: merah (aksi utama) dan hitam, dengan abu-abu netral serta
+   * hijau/amber untuk status. Semua pasangan teks lolos kontras WCAG AA
+   * (>= 4.5:1; elemen UI dan teks besar >= 3:1).
+   */
+
+  /* Warna dasar */
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --surface: #fafafa;
+  --surface-foreground: #0a0a0a;
+  --muted: #f4f4f5;
+  --muted-foreground: #52525b;
+  --border: #e4e4e7;
+  --input: #8e8e96; /* border field form: >= 3:1 terhadap latar */
+  --ring: #dc2626;
+
+  /* Aksi */
+  --primary: #dc2626; /* merah brand */
+  --primary-foreground: #ffffff;
+  --secondary: #0a0a0a; /* hitam */
+  --secondary-foreground: #ffffff;
+  --accent: #fef2f2; /* latar hover bernuansa merah */
+  --accent-foreground: #991b1b;
+
+  /* Section gelap (mis. footer, band CTA) */
+  --inverse: #0a0a0a;
+  --inverse-foreground: #fafafa;
+  --inverse-muted: #a1a1aa;
+
+  /* Status */
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #f59e0b;
+  --warning-foreground: #0a0a0a;
+  --destructive: #b91c1c; /* lebih tua dari primary agar aksi berbahaya tetap terbedakan */
+  --destructive-foreground: #ffffff;
+
+  /* Radius */
+  --radius: 0.5rem;
+
+  /* Shadow */
+  --shadow-color: 0 0 0;
+  --elevation-sm: 0 1px 2px 0 rgb(var(--shadow-color) / 0.05);
+  --elevation-md: 0 4px 6px -1px rgb(var(--shadow-color) / 0.08),
+    0 2px 4px -2px rgb(var(--shadow-color) / 0.06);
+  --elevation-lg: 0 10px 15px -3px rgb(var(--shadow-color) / 0.1),
+    0 4px 6px -4px rgb(var(--shadow-color) / 0.08);
+
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+  --color-inverse-muted: var(--inverse-muted);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  /* Font: Plus Jakarta Sans, cadangan Inter (keduanya dari next/font di layout) */
+  --font-sans: var(--font-plus-jakarta-sans), var(--font-inter), ui-sans-serif,
+    system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 0.25rem);
+  --radius-md: calc(var(--radius) - 0.125rem);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 0.25rem);
+
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+
+  /* Kunci scroll halaman saat Modal (<dialog>) terbuka. */
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
