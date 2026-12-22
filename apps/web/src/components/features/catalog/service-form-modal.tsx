@@ -4,13 +4,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useId } from "react";
 import { useForm } from "react-hook-form";
 
-import { errorMessage } from "@/components/features/dashboard/query-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/components/ui/toast";
+import { useNotify } from "@/components/ui/use-notify";
 import { useCreateService, useUpdateService, type CatalogService } from "@/lib/api/catalog";
 
 import { PRICE_TYPE_OPTIONS, serviceFormSchema, type ServiceFormInput, type ServiceFormValues } from "./service-schemas";
@@ -33,7 +32,7 @@ type ServiceFormModalProps = {
  */
 export function ServiceFormModal({ open, onClose, providerId, categoryOptions, service }: ServiceFormModalProps) {
   const formId = useId();
-  const { toast } = useToast();
+  const notify = useNotify();
   const createMutation = useCreateService();
   const updateMutation = useUpdateService();
   const {
@@ -67,14 +66,14 @@ export function ServiceFormModal({ open, onClose, providerId, categoryOptions, s
           description: values.description,
           price: Number(price),
         });
-        toast({ variant: "success", title: "Layanan diperbarui" });
+        notify.success("Layanan diperbarui");
       } else {
         await createMutation.mutateAsync({ ...values, providerId, price: Number(price) });
-        toast({ variant: "success", title: "Layanan ditambahkan" });
+        notify.success("Layanan ditambahkan");
       }
       close();
     } catch (error) {
-      toast({ variant: "error", title: "Gagal menyimpan layanan", description: errorMessage(error) });
+      notify.error("Gagal menyimpan layanan", error);
     }
   };
 

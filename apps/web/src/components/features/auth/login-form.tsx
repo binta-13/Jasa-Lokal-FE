@@ -6,14 +6,13 @@ import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/components/ui/toast";
+import { useNotify } from "@/components/ui/use-notify";
 import { getPostLoginPath, useLogin } from "@/lib/api/auth";
-import { ApiError } from "@/lib/api/client";
 
 import { loginSchema, type LoginValues } from "./auth-schemas";
 
 export function LoginForm() {
-  const { toast } = useToast();
+  const notify = useNotify();
   const router = useRouter();
   const loginMutation = useLogin();
   const {
@@ -30,11 +29,7 @@ export function LoginForm() {
     try {
       await loginMutation.mutateAsync(values);
     } catch (error) {
-      toast({
-        variant: "error",
-        title: "Gagal masuk",
-        description: error instanceof ApiError ? error.message : "Terjadi kesalahan. Coba lagi.",
-      });
+      notify.error("Gagal masuk", error);
       return;
     }
     // Dibaca saat submit, bukan lewat useSearchParams, agar halaman tetap bisa dirender statis.

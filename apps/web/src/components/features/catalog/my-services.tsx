@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { CardsSkeleton, EmptyState, ErrorState, errorMessage } from "@/components/features/dashboard/query-state";
+import { CardsSkeleton } from "@/components/features/dashboard/query-state";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { Modal } from "@/components/ui/modal";
 import type { SelectOption } from "@/components/ui/select";
-import { useToast } from "@/components/ui/toast";
+import { useNotify } from "@/components/ui/use-notify";
 import { useCategories, useDeleteService, useProviderServices, type CatalogService } from "@/lib/api/catalog";
 import { useMyProvider } from "@/lib/api/provider";
 import type { Category } from "@/lib/api/search-types";
@@ -144,16 +146,16 @@ export function MyServices() {
 
 function DeleteServiceModal({ service, onClose }: { service?: CatalogService; onClose: () => void }) {
   const deleteMutation = useDeleteService();
-  const { toast } = useToast();
+  const notify = useNotify();
 
   const onConfirm = async () => {
     if (!service) return;
     try {
       await deleteMutation.mutateAsync(service.id);
-      toast({ variant: "success", title: "Layanan dihapus" });
+      notify.success("Layanan dihapus");
       onClose();
     } catch (error) {
-      toast({ variant: "error", title: "Gagal menghapus layanan", description: errorMessage(error) });
+      notify.error("Gagal menghapus layanan", error);
     }
   };
 

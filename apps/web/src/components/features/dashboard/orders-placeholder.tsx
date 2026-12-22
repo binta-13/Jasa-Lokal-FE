@@ -1,8 +1,7 @@
 import Link from "next/link";
 
 import { buttonClassName } from "@/components/ui/button";
-
-import { EmptyState } from "./query-state";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /**
  * Halaman pesanan sementara (JK-29): order-service BE belum punya endpoint, jadi tidak ada

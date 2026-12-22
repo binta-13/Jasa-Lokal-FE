@@ -6,7 +6,8 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { apiGet, apiRequest } from "./client";
+import { ApiError, apiGet, apiRequest } from "./client";
+import { isNotFoundError } from "./provider-directory";
 import { queryKeys } from "./query-keys";
 import { categoriesQueryOptions } from "./search";
 import { searchServiceItemSchema, searchServicesResponseSchema, type PriceType } from "./search-types";
@@ -41,6 +42,37 @@ export function providerServicesQueryOptions(providerId: string) {
 
 export function useProviderServices(providerId: string | undefined) {
   return useQuery({ ...providerServicesQueryOptions(providerId ?? ""), enabled: Boolean(providerId) });
+}
+
+// Detail layanan publik: GET /api/v1/catalog/services/:id. BE menjawab 500 (P2023) untuk id
+// yang bukan UUID, jadi id divalidasi dulu tanpa memanggil BE. z.guid() sengaja longgar
+// (8-4-4-4-12 hex apa pun), sama dengan tipe uuid Postgres; z.uuid() menolak versi/varian lain.
+const serviceIdSchema = z.guid();
+export const isServiceId = (id: string): boolean => serviceIdSchema.safeParse(id).success;
+
+const serviceNotFound = () => new ApiError("SERVICE_NOT_FOUND", "Layanan tidak ditemukan.", 404);
+
+/** Id tidak valid dan layanan nonaktif diperlakukan sama dengan 404 dari BE. */
+export async function fetchService(id: string, { signal }: { signal?: AbortSignal } = {}): Promise<CatalogService> {
+  if (!isServiceId(id)) throw serviceNotFound();
+  const response = await apiGet(`/api/v1/catalog/services/${encodeURIComponent(id)}`, serviceResponseSchema, {
+    signal,
+  });
+  if (!response.data.isActive) throw serviceNotFound();
+  return response.data;
+}
+
+export function serviceQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: queryKeys.catalog.service(id),
+    queryFn: ({ signal }) => fetchService(id, { signal }),
+    // 404 sudah final; error lain dicoba ulang sekali.
+    retry: (failureCount, error) => !isNotFoundError(error) && failureCount < 1,
+  });
+}
+
+export function useService(id: string) {
+  return useQuery(serviceQueryOptions(id));
 }
 
 export type CreateServiceInput = {
