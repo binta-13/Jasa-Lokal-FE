@@ -127,7 +127,7 @@ describe("ProviderPage", () => {
     const ui = await ProviderPage(params());
     renderWithClient(ui);
     // Data tidak di-dehydrate: client mulai dari skeleton.
-    expect(screen.getByLabelText("Memuat profil provider")).toBeInTheDocument();
+    expect(screen.getByText("Memuat profil provider…").closest("[role=status]")).toHaveAttribute("aria-busy", "true");
   });
 });
 

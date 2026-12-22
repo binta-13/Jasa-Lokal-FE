@@ -136,7 +136,7 @@ describe("ServicePage", () => {
     mockApi({ serviceRes: () => fail(500, "INTERNAL_ERROR", "Gagal") });
     renderWithClient(await ServicePage(params()));
     // Data tidak di-dehydrate: client mulai dari skeleton.
-    expect(screen.getByLabelText("Memuat detail layanan")).toBeInTheDocument();
+    expect(screen.getByText("Memuat detail layanan…").closest("[role=status]")).toHaveAttribute("aria-busy", "true");
   });
 });
 

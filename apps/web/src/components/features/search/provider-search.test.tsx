@@ -26,6 +26,11 @@ const provider = (n: number, ratingCount = 10) => ({
   ],
 });
 
+/** Region status hasil (sr-only). Region toast juga ber-role status, tetapi berupa div berlabel. */
+const resultsStatus = () =>
+  screen.getAllByRole("status").find((element) => element.tagName === "P") as HTMLElement;
+const notStatus = ":not([role=status])";
+
 const categoryOptions = [
   { id: "c-1", name: "Kebersihan", slug: "kebersihan", providerCount: 3 },
   { id: "c-2", name: "Cuci Sofa & Kasur", slug: "cuci-sofa-kasur", providerCount: 1 },
@@ -48,6 +53,9 @@ describe("ProviderSearch", () => {
     renderWithClient(<ProviderSearch filters={{ q: "ac", sort: "rating", page: 2 }} />);
 
     expect(await screen.findByText("26 provider ditemukan")).toBeInTheDocument();
+    // Diumumkan lewat region status yang selalu ter-render, bukan lewat aria-live di heading.
+    expect(resultsStatus()).toHaveTextContent("26 provider ditemukan, halaman 2 dari 3");
+    expect(screen.getByRole("heading", { name: "26 provider ditemukan" })).not.toHaveAttribute("aria-live");
     const card = (name: string) => screen.getByRole("heading", { name }).closest("li") as HTMLElement;
     expect(within(card("Provider 1")).getByText("4,6")).toBeInTheDocument();
     expect(within(card("Provider 2")).getByText("Belum ada ulasan")).toBeInTheDocument();
@@ -56,6 +64,15 @@ describe("ProviderSearch", () => {
     expect(within(nav).getByRole("link", { name: "Sebelumnya" })).toHaveAttribute("href", "/cari?q=ac");
     expect(within(nav).getByRole("link", { name: "Berikutnya" })).toHaveAttribute("href", "/cari?q=ac&page=3");
     expect(within(nav).getByText("Halaman 2 dari 3")).toBeInTheDocument();
+  });
+
+  it("mengumumkan status memuat lalu jumlah hasil satu halaman", async () => {
+    mockList([provider(1)], { page: 1, total: 1, totalPages: 1 });
+    renderWithClient(<ProviderSearch filters={{ sort: "rating", page: 1 }} />);
+
+    expect(resultsStatus()).toHaveTextContent("Memuat hasil…");
+    await screen.findByText("1 provider ditemukan", { selector: "h2" });
+    expect(resultsStatus()).toHaveTextContent(/^1 provider ditemukan$/);
   });
 
   it("menampilkan kategori provider sebagai link filter", async () => {
@@ -87,7 +104,7 @@ describe("ProviderSearch", () => {
     mockList([], { page: 1, total: 0, totalPages: 0 });
     renderWithClient(<ProviderSearch filters={{ category: "servis-ac", sort: "rating", page: 1 }} />);
 
-    expect(await screen.findByText("Provider tidak ditemukan")).toBeInTheDocument();
+    expect(await screen.findByText("Provider tidak ditemukan", { selector: notStatus })).toBeInTheDocument();
     await screen.findByRole("option", { name: "Kebersihan (3)" });
     expect(screen.getByRole("combobox", { name: "Kategori" })).toHaveValue("servis-ac");
   });
@@ -109,16 +126,18 @@ describe("ProviderSearch", () => {
     mockList([], { page: 1, total: 0, totalPages: 0 });
     renderWithClient(<ProviderSearch filters={{ city: "Medan", sort: "rating", page: 1 }} />);
 
-    expect(await screen.findByText("Provider tidak ditemukan")).toBeInTheDocument();
+    expect(await screen.findByText("Provider tidak ditemukan", { selector: notStatus })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Hapus filter" })).toHaveAttribute("href", "/cari");
+    expect(resultsStatus()).toHaveTextContent("Provider tidak ditemukan");
   });
 
   it("membedakan halaman di luar jangkauan dari hasil kosong", async () => {
     mockList([], { page: 9, total: 5, totalPages: 1 });
     renderWithClient(<ProviderSearch filters={{ sort: "rating", page: 9 }} />);
 
-    expect(await screen.findByText("Halaman tidak ditemukan")).toBeInTheDocument();
+    expect(await screen.findByText("Halaman tidak ditemukan", { selector: notStatus })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ke halaman pertama" })).toHaveAttribute("href", "/cari");
+    expect(resultsStatus()).toHaveTextContent("Halaman tidak ditemukan");
   });
 
   it("menampilkan error dengan tombol coba lagi", async () => {

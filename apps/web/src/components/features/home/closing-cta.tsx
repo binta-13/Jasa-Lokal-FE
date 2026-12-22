@@ -20,7 +20,7 @@ export function ClosingCta() {
           </Link>
           <Link
             href="/jadi-provider"
-            className="rounded-md px-4 py-2 font-medium underline underline-offset-4 hover:text-primary"
+            className="rounded-md px-4 py-2 font-medium underline underline-offset-4 hover:decoration-primary hover:decoration-2"
           >
             Gabung jadi provider
           </Link>

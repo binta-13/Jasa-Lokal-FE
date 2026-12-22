@@ -74,7 +74,7 @@ Struktur ini boleh disesuaikan, tetapi konsisten dan jangan memindahkan banyak f
 
 ## Aturan keamanan di sisi FE
 
-- Auth memakai **JWT di httpOnly cookie**. Jangan simpan token di `localStorage` atau state JS.
+- Auth memakai **JWT Bearer** (keputusan TL, JK-15d). Access token hanya di memori, refresh token di `localStorage`; keduanya hanya dibaca/ditulis lewat `src/lib/api/token-store.ts` (dipakai `client.ts` dan `auth.ts`). Jangan akses token di tempat lain, dan jangan pernah memasukkan token ke log, URL, query cache, state React, atau pesan error.
 - **Jangan percaya UI sebagai kontrol akses.** Menyembunyikan tombol tidak menggantikan cek di BE, tetapi tetap tampilkan aksi sesuai peran dan status order.
 - **Status pembayaran tidak boleh ditentukan dari klien.** Setelah redirect dari gateway, lakukan polling status ke API dan tampilkan hasil dari server.
 - Jangan render HTML mentah dari input pengguna (`dangerouslySetInnerHTML`) tanpa sanitasi.

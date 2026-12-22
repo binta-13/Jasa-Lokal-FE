@@ -83,9 +83,24 @@ export function ProviderSearch({ filters }: { filters: ProviderFilters }) {
         <Button type="submit">Cari</Button>
       </form>
 
+      {/* Selalu ter-render agar perubahannya diumumkan screen reader: skeleton, empty state,
+          dan daftar hasil di bawahnya saling menggantikan sehingga tidak bisa jadi region live. */}
+      <p role="status" className="sr-only">
+        {resultsStatus(filters, providers)}
+      </p>
       <Results filters={filters} query={providers} />
     </div>
   );
+}
+
+function resultsStatus({ page }: ProviderFilters, query: ReturnType<typeof useProviders>): string {
+  if (query.isPending || query.isPlaceholderData) return "Memuat hasil…";
+  // ErrorState sudah ber-role alert.
+  if (query.isError) return "";
+  const { data, meta } = query.data;
+  if (data.length === 0) return meta.total > 0 ? "Halaman tidak ditemukan" : "Provider tidak ditemukan";
+  const pages = meta.totalPages > 1 ? `, halaman ${page} dari ${meta.totalPages}` : "";
+  return `${meta.total} provider ditemukan${pages}`;
 }
 
 function Results({ filters, query }: { filters: ProviderFilters; query: ReturnType<typeof useProviders> }) {
@@ -126,8 +141,8 @@ function Results({ filters, query }: { filters: ProviderFilters; query: ReturnTy
   }
 
   return (
-    <section aria-labelledby="hasil-title" className={cn("space-y-4", query.isPlaceholderData && "opacity-60")}>
-      <h2 id="hasil-title" className="text-sm text-muted-foreground" aria-live="polite">
+    <section aria-labelledby="hasil-title" className={cn("space-y-4", query.isPlaceholderData && "opacity-85")}>
+      <h2 id="hasil-title" className="text-sm text-muted-foreground">
         {meta.total} provider ditemukan
       </h2>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -152,7 +167,7 @@ function Pagination({ filters, totalPages }: { filters: ProviderFilters; totalPa
           Sebelumnya
         </Link>
       ) : (
-        <span aria-disabled="true" className={disabledClass}>
+        <span className={disabledClass}>
           Sebelumnya
         </span>
       )}
@@ -164,7 +179,7 @@ function Pagination({ filters, totalPages }: { filters: ProviderFilters; totalPa
           Berikutnya
         </Link>
       ) : (
-        <span aria-disabled="true" className={disabledClass}>
+        <span className={disabledClass}>
           Berikutnya
         </span>
       )}

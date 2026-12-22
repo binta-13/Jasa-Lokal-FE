@@ -97,7 +97,7 @@ describe("ProviderDetail", () => {
   it("menampilkan skeleton saat memuat", () => {
     mockApi();
     renderWithClient(<ProviderDetail id={ID} />);
-    expect(screen.getByLabelText("Memuat profil provider")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("Memuat profil provider…").closest("[role=status]")).toHaveAttribute("aria-busy", "true");
   });
 
   it("menampilkan kondisi kosong bila provider belum punya layanan", async () => {

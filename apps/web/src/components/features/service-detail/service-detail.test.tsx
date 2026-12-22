@@ -86,7 +86,7 @@ describe("ServiceDetail", () => {
   it("menampilkan skeleton saat memuat", () => {
     mockApi();
     renderWithClient(<ServiceDetail id={ID} />);
-    expect(screen.getByLabelText("Memuat detail layanan")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("Memuat detail layanan…").closest("[role=status]")).toHaveAttribute("aria-busy", "true");
   });
 
   it("500 layanan menampilkan ErrorState dan memuat ulang lewat Coba lagi", async () => {

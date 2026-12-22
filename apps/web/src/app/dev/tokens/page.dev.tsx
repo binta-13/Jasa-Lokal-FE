@@ -17,6 +17,7 @@ const colorTokens = [
   { name: "input", className: "bg-input" },
   { name: "ring", className: "bg-ring" },
   { name: "primary", className: "bg-primary" },
+  { name: "primary-hover", className: "bg-primary-hover" },
   { name: "primary-foreground", className: "bg-primary-foreground" },
   { name: "secondary", className: "bg-secondary" },
   { name: "accent", className: "bg-accent" },

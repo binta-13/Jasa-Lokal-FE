@@ -76,7 +76,8 @@ function ProviderSummaryCard() {
       </CardHeader>
       <CardContent>
         {provider.isPending ? (
-          <div aria-busy="true" className="space-y-2">
+          <div role="status" aria-busy="true" className="space-y-2">
+            <span className="sr-only">Memuat…</span>
             <Skeleton shape="text" className="w-2/3" />
             <Skeleton shape="text" className="w-1/2" />
           </div>

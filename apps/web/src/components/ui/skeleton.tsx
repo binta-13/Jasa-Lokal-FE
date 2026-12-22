@@ -16,8 +16,8 @@ export type SkeletonProps = ComponentProps<"div"> & {
 
 /**
  * Placeholder visual saat memuat. Ukuran diatur lewat className (mis. `h-24 w-full`).
- * Disembunyikan dari screen reader; container yang memuat data sebaiknya
- * memakai `aria-busy` untuk mengumumkan status loading.
+ * Disembunyikan dari screen reader; container-nya sebaiknya `role="status"` + `aria-busy`
+ * dengan teks sr-only (mis. "Memuat…"), bukan `aria-label` pada div generik.
  */
 export function Skeleton({ shape = "rect", className, ...props }: SkeletonProps) {
   return (
