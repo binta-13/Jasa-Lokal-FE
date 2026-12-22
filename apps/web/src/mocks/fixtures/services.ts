@@ -1,96 +1,67 @@
-// Data fiktif untuk mock /search/services. `categorySlug` hanya dipakai handler untuk
-// filter kategori dan tidak dikirim di respons (bukan field kontrak).
-import type { SearchServiceItem } from "@/lib/api/search-types";
+// Data fiktif dengan bentuk respons catalog-service BE (baris Service dan Category apa
+// adanya). `price` berupa string seperti hasil serialisasi Prisma Decimal.
+import type { Category } from "@/lib/api/search-types";
 
-export type MockService = SearchServiceItem & { categorySlug: string };
+type MockServiceRow = {
+  id: string;
+  providerId: string;
+  categoryId: string;
+  title: string;
+  description: string;
+  priceType: "FIXED" | "HOURLY";
+  price: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
 
-const provider = (id: string, displayName: string, city: string, ratingAvg: number | null, ratingCount: number) => ({
-  id,
-  displayName,
-  city,
-  ratingAvg,
-  ratingCount,
-});
+const uuid = (prefix: string, n: number) => `${prefix}-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const categoryId = (n: number) => uuid("c0000000", n);
+const providerId = (n: number) => uuid("b0000000", n);
 
-export const mockServices: MockService[] = [
-  {
-    id: "svc-01",
-    title: "Cuci AC Split 1/2-1 PK",
-    priceType: "FIXED",
-    price: 75000,
-    categorySlug: "servis-ac",
-    provider: provider("prv-01", "Sejuk Teknik", "Jakarta", 4.8, 126),
-  },
-  {
-    id: "svc-02",
-    title: "Isi Freon AC R32",
-    priceType: "FIXED",
-    price: 180000,
-    categorySlug: "servis-ac",
-    provider: provider("prv-02", "Dingin Jaya AC", "Bandung", 4.5, 58),
-  },
-  {
-    id: "svc-03",
-    title: "Bongkar Pasang AC",
-    priceType: "FIXED",
-    price: 350000,
-    categorySlug: "servis-ac",
-    provider: provider("prv-01", "Sejuk Teknik", "Jakarta", 4.8, 126),
-  },
-  {
-    id: "svc-04",
-    title: "Bersih Rumah Harian",
-    priceType: "HOURLY",
-    price: 45000,
-    categorySlug: "kebersihan-rumah",
-    provider: provider("prv-03", "Rapi Bersih", "Surabaya", 4.9, 210),
-  },
-  {
-    id: "svc-05",
-    title: "Deep Cleaning Kamar Mandi",
-    priceType: "FIXED",
-    price: 250000,
-    categorySlug: "kebersihan-rumah",
-    provider: provider("prv-04", "Kilau Rumah", "Jakarta", null, 0),
-  },
-  {
-    id: "svc-06",
-    title: "Perbaikan Pipa Bocor",
-    priceType: "HOURLY",
-    price: 60000,
-    categorySlug: "perbaikan-rumah",
-    provider: provider("prv-05", "Tukang Andal Pak Budi", "Bandung", 4.2, 37),
-  },
-  {
-    id: "svc-07",
-    title: "Instalasi Listrik Rumah",
-    priceType: "FIXED",
-    price: 400000,
-    categorySlug: "perbaikan-rumah",
-    provider: provider("prv-06", "Watt Elektrik", "Yogyakarta", 4.6, 44),
-  },
-  {
-    id: "svc-08",
-    title: "Servis Kulkas dan Mesin Cuci",
-    priceType: "FIXED",
-    price: 150000,
-    categorySlug: "elektronik",
-    provider: provider("prv-07", "Elektro Prima", "Surabaya", 4.4, 73),
-  },
-  {
-    id: "svc-09",
-    title: "Angkut Barang Pindahan (Pikap)",
-    priceType: "FIXED",
-    price: 500000,
-    categorySlug: "pindahan",
-    provider: provider("prv-08", "Angkut Kilat", "Jakarta", 4.7, 91),
-  },
-  {
-    id: "svc-10",
-    title: "Potong Rumput dan Rapikan Taman",
-    priceType: "HOURLY",
-    price: 50000,
-    categorySlug: "taman",
-    provider: provider("prv-09", "Hijau Asri", "Yogyakarta", 3.9, 12),
-  },
+export const mockCategories: Category[] = [
+  { id: categoryId(1), name: "Kebersihan Rumah", slug: "kebersihan-rumah", parentId: null },
+  { id: categoryId(2), name: "Servis AC", slug: "servis-ac", parentId: null },
+  { id: categoryId(3), name: "Perbaikan Rumah", slug: "perbaikan-rumah", parentId: null },
+  { id: categoryId(4), name: "Elektronik", slug: "elektronik", parentId: null },
+  { id: categoryId(5), name: "Pindahan", slug: "pindahan", parentId: null },
+  { id: categoryId(6), name: "Taman", slug: "taman", parentId: null },
+];
+
+const service = (
+  n: number,
+  category: number,
+  provider: number,
+  title: string,
+  description: string,
+  priceType: MockServiceRow["priceType"],
+  price: string,
+): MockServiceRow => {
+  // Urutan createdAt menurun mengikuti n agar mock meniru `orderBy createdAt desc`.
+  const createdAt = new Date(Date.UTC(2026, 10, 30 - n)).toISOString();
+  return {
+    id: uuid("a0000000", n),
+    providerId: providerId(provider),
+    categoryId: categoryId(category),
+    title,
+    description,
+    priceType,
+    price,
+    isActive: true,
+    createdAt,
+    updatedAt: createdAt,
+  };
+};
+
+export const mockServices: MockServiceRow[] = [
+  service(1, 2, 1, "Cuci AC Split 1/2-1 PK", "Cuci unit indoor dan outdoor.", "FIXED", "75000"),
+  service(2, 2, 2, "Isi Freon AC R32", "Isi ulang freon dan cek tekanan.", "FIXED", "180000"),
+  service(3, 2, 1, "Bongkar Pasang AC", "Pindah unit AC termasuk vakum.", "FIXED", "350000"),
+  service(4, 1, 3, "Bersih Rumah Harian", "Sapu, pel, dan rapikan ruangan.", "HOURLY", "45000"),
+  service(5, 1, 4, "Deep Cleaning Kamar Mandi", "Bersihkan kerak dan jamur.", "FIXED", "250000"),
+  service(6, 3, 5, "Perbaikan Pipa Bocor", "Cek dan tambal pipa bocor.", "HOURLY", "60000"),
+  service(7, 3, 6, "Instalasi Listrik Rumah", "Pasang titik lampu dan stopkontak.", "FIXED", "400000"),
+  service(8, 4, 7, "Servis Kulkas dan Mesin Cuci", "Diagnosa dan perbaikan ringan.", "FIXED", "150000"),
+  service(9, 5, 8, "Angkut Barang Pindahan (Pikap)", "Angkut barang dalam kota.", "FIXED", "500000"),
+  service(10, 6, 9, "Potong Rumput dan Rapikan Taman", "Potong rumput dan pangkas tanaman.", "HOURLY", "50000"),
 ];

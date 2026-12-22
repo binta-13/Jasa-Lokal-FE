@@ -1,0 +1,101 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useFieldArray, useForm } from "react-hook-form";
+
+import { errorMessage } from "@/components/features/dashboard/query-state";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { useToast } from "@/components/ui/toast";
+import { useReplaceAvailability, type AvailabilitySlot } from "@/lib/api/provider";
+
+import { availabilityFormSchema, DAY_OPTIONS, type AvailabilityFormValues } from "./provider-schemas";
+
+const toFormSlots = (slots: AvailabilitySlot[]) =>
+  [...slots]
+    .sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime))
+    .map(({ dayOfWeek, startTime, endTime }) => ({ dayOfWeek: String(dayOfWeek), startTime, endTime }));
+
+/** Jadwal ketersediaan. Disimpan sekaligus: BE mengganti seluruh jadwal lama. */
+export function AvailabilityForm({ slots }: { slots: AvailabilitySlot[] }) {
+  const { toast } = useToast();
+  const replaceMutation = useReplaceAvailability();
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<AvailabilityFormValues>({
+    resolver: zodResolver(availabilityFormSchema),
+    mode: "onTouched",
+    values: { slots: toFormSlots(slots) },
+  });
+  const { fields, append, remove } = useFieldArray({ control, name: "slots" });
+
+  const onSubmit = async (values: AvailabilityFormValues) => {
+    try {
+      await replaceMutation.mutateAsync(values.slots.map((slot) => ({ ...slot, dayOfWeek: Number(slot.dayOfWeek) })));
+      toast({ variant: "success", title: "Jadwal disimpan" });
+    } catch (error) {
+      toast({ variant: "error", title: "Gagal menyimpan jadwal", description: errorMessage(error) });
+    }
+  };
+
+  return (
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      {fields.length === 0 && (
+        <p className="text-sm text-muted-foreground">Belum ada jadwal. Tambahkan hari dan jam Anda menerima pesanan.</p>
+      )}
+      <ul className="space-y-3">
+        {fields.map((field, index) => {
+          const slotErrors = errors.slots?.[index];
+          return (
+            <li key={field.id} className="grid gap-3 rounded-md border p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-start">
+              <Select
+                label="Hari"
+                options={DAY_OPTIONS}
+                error={slotErrors?.dayOfWeek?.message}
+                {...register(`slots.${index}.dayOfWeek`)}
+              />
+              <Input
+                label="Mulai"
+                type="time"
+                error={slotErrors?.startTime?.message}
+                {...register(`slots.${index}.startTime`)}
+              />
+              <Input
+                label="Selesai"
+                type="time"
+                error={slotErrors?.endTime?.message}
+                {...register(`slots.${index}.endTime`)}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="sm:mt-7"
+                aria-label={`Hapus jadwal ${index + 1}`}
+                onClick={() => remove(index)}
+              >
+                Hapus
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => append({ dayOfWeek: "1", startTime: "08:00", endTime: "17:00" })}
+        >
+          Tambah jadwal
+        </Button>
+        <Button type="submit" loading={isSubmitting} disabled={!isDirty}>
+          Simpan jadwal
+        </Button>
+      </div>
+    </form>
+  );
+}

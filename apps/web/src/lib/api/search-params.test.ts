@@ -64,8 +64,10 @@ describe("toSearchQueryString", () => {
 });
 
 describe("toApiSearchParams", () => {
-  it("selalu mengirim sort, termasuk nilai default", () => {
-    expect(toApiSearchParams({ q: "ac", sort: "relevance" }).toString()).toBe("q=ac&sort=relevance");
+  it("hanya mengirim q dan categoryId yang didukung BE", () => {
+    const filters = parseSearchFilters({ q: "ac", category: "servis-ac", city: "Bandung", minPrice: "1", sort: "rating" });
+    expect(toApiSearchParams(filters, "cat-1").toString()).toBe("q=ac&categoryId=cat-1");
+    expect(toApiSearchParams({ sort: "relevance" }).toString()).toBe("");
   });
 });
 

@@ -8,8 +8,8 @@ import { DEFAULT_SEARCH_SORT, searchSortSchema, type SearchSort } from "./search
 export type SearchFilters = {
   q?: string;
   /**
-   * Slug kategori. Sementara memakai daftar di home-content.ts; nilai dan apakah API
-   * menerima slug atau id perlu dicocokkan dengan BE (seed kategori JK-08).
+   * Slug kategori (dari home-content.ts). BE memfilter dengan `categoryId`, jadi slug
+   * dipetakan lewat GET /api/v1/catalog/categories sebelum request.
    */
   category?: string;
   city?: string;
@@ -88,9 +88,16 @@ function toEntries(filters: SearchFilters): [string, string][] {
   });
 }
 
-/** Query string untuk request API: semua filter terisi, termasuk sort default. */
-export function toApiSearchParams(filters: SearchFilters): URLSearchParams {
-  return new URLSearchParams(toEntries(filters));
+/**
+ * Query string untuk GET /api/v1/catalog/services. BE baru menerima `q` dan `categoryId`
+ * (UUID, hasil pemetaan slug); city, harga, dan sort belum didukung sehingga tidak dikirim.
+ */
+export function toApiSearchParams(filters: SearchFilters, categoryId?: string): URLSearchParams {
+  const params = new URLSearchParams();
+  const { q } = normalizeSearchFilters(filters);
+  if (q) params.set("q", q);
+  if (categoryId) params.set("categoryId", categoryId);
+  return params;
 }
 
 /** Query string kanonik untuk URL halaman (tanpa "?"): sort default dihilangkan. */

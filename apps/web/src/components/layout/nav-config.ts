@@ -30,21 +30,36 @@ export const footerNavItems: NavItem[] = [
   { label: "Kebijakan Privasi", href: "/privasi" },
 ];
 
-// Item statis untuk sidebar dasbor. Belum ada logika peran: kedua grup selalu tampil.
-export const dashboardNavGroups: NavGroup[] = [
-  {
-    label: "Customer",
-    items: [
-      { label: "Ringkasan", href: "/dashboard", exact: true },
-      { label: "Pesanan Saya", href: "/dashboard/pesanan" },
-    ],
-  },
-  {
-    label: "Provider",
-    items: [
-      { label: "Layanan Saya", href: "/dashboard/layanan" },
-      { label: "Pesanan Masuk", href: "/dashboard/pesanan-masuk" },
-      { label: "Profil Provider", href: "/dashboard/profil" },
-    ],
-  },
-];
+const customerNavGroup: NavGroup = {
+  label: "Customer",
+  items: [
+    { label: "Ringkasan", href: "/dashboard", exact: true },
+    { label: "Pesanan Saya", href: "/dashboard/pesanan" },
+  ],
+};
+
+const providerNavGroup: NavGroup = {
+  label: "Provider",
+  items: [
+    { label: "Layanan Saya", href: "/dashboard/layanan" },
+    { label: "Pesanan Masuk", href: "/dashboard/pesanan-masuk" },
+    { label: "Profil Provider", href: "/dashboard/profil" },
+  ],
+};
+
+const becomeProviderNavGroup: NavGroup = {
+  label: "Provider",
+  items: [{ label: "Jadi Provider", href: "/dashboard/profil" }],
+};
+
+// Semua grup; dipakai sebagai default dan di test.
+export const dashboardNavGroups: NavGroup[] = [customerNavGroup, providerNavGroup];
+
+/**
+ * Menu sesuai profil provider. Role di BE tetap USER setelah daftar provider, jadi penanda
+ * yang dipakai adalah ada tidaknya profil (GET /provider/me). `undefined` = masih dimuat.
+ */
+export function getDashboardNavGroups(hasProviderProfile: boolean | undefined): NavGroup[] {
+  if (hasProviderProfile === undefined) return [customerNavGroup];
+  return [customerNavGroup, hasProviderProfile ? providerNavGroup : becomeProviderNavGroup];
+}
