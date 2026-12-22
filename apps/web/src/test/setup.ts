@@ -1,6 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterAll, afterEach, beforeAll } from "vitest";
+
+import { server } from "@/mocks/server";
+
+// Request yang tidak punya handler dianggap bug di test.
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
 
 // jsdom belum mengimplementasikan showModal()/close() pada <dialog>.
 // Stub minimal: atur atribut `open` dan kirim event `close` seperti browser.

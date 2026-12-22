@@ -19,3 +19,10 @@ coverage/
 *.log
 
 AGENTS.md
+# Root .gitignore mengabaikan .env.*; file ini aman di-commit (tanpa rahasia,
+# hanya dibaca `next dev`). Override lokal tetap di .env.development.local.
+!.env.development
+
+# Worker MSW dibuat oleh script `dev` (msw init). Tidak di-commit agar tidak
+# ikut ke build produksi.
+public/mockServiceWorker.js

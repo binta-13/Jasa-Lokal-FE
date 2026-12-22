@@ -1,19 +1,25 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { getPostLoginPath, useRegister } from "@/lib/api/auth";
+import { ApiError } from "@/lib/api/client";
 
 import { registerSchema, type RegisterValues } from "./auth-schemas";
 
 export function RegisterForm() {
   const { toast } = useToast();
+  const router = useRouter();
+  const registerMutation = useRegister();
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -21,13 +27,24 @@ export function RegisterForm() {
     defaultValues: { name: "", email: "", phone: "", password: "", confirmPassword: "" },
   });
 
-  const onSubmit = () => {
-    // JK-15b: kirim ke POST /auth/register lewat src/lib/api setelah API auth (JK-09) atau mock MSW (JK-07) ada.
+  const onSubmit = async ({ name, email, phone, password }: RegisterValues) => {
     // confirmPassword hanya untuk validasi di FE dan tidak ikut dikirim.
-    toast({
-      title: "Belum terhubung ke server",
-      description: "Pendaftaran aktif setelah API auth (JK-09) tersedia.",
-    });
+    try {
+      await registerMutation.mutateAsync({ name, email, phone, password });
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "EMAIL_ALREADY_REGISTERED") {
+        setError("email", { message: error.message }, { shouldFocus: true });
+        return;
+      }
+      toast({
+        variant: "error",
+        title: "Gagal mendaftar",
+        description: error instanceof ApiError ? error.message : "Terjadi kesalahan. Coba lagi.",
+      });
+      return;
+    }
+    // BE langsung membuat sesi setelah daftar, jadi tidak perlu login ulang.
+    router.replace(getPostLoginPath(window.location.search));
   };
 
   return (

@@ -6,7 +6,7 @@
     "node": ">=20.9"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "msw init public --no-save && next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
@@ -34,6 +34,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "~16.4.6",
     "jsdom": "^27.4.0",
+    "msw": "^2.15.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "vite": "^8.3.4",

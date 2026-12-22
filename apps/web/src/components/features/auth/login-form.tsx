@@ -1,16 +1,21 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { getPostLoginPath, useLogin } from "@/lib/api/auth";
+import { ApiError } from "@/lib/api/client";
 
 import { loginSchema, type LoginValues } from "./auth-schemas";
 
 export function LoginForm() {
   const { toast } = useToast();
+  const router = useRouter();
+  const loginMutation = useLogin();
   const {
     register,
     handleSubmit,
@@ -21,12 +26,19 @@ export function LoginForm() {
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = () => {
-    // JK-15b: kirim ke POST /auth/login lewat src/lib/api setelah API auth (JK-09) atau mock MSW (JK-07) ada.
-    toast({
-      title: "Belum terhubung ke server",
-      description: "Login aktif setelah API auth (JK-09) tersedia.",
-    });
+  const onSubmit = async (values: LoginValues) => {
+    try {
+      await loginMutation.mutateAsync(values);
+    } catch (error) {
+      toast({
+        variant: "error",
+        title: "Gagal masuk",
+        description: error instanceof ApiError ? error.message : "Terjadi kesalahan. Coba lagi.",
+      });
+      return;
+    }
+    // Dibaca saat submit, bukan lewat useSearchParams, agar halaman tetap bisa dirender statis.
+    router.replace(getPostLoginPath(window.location.search));
   };
 
   return (
