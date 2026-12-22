@@ -70,7 +70,7 @@ describe("ProviderProfilePage", () => {
     );
   });
 
-  it("tetap punya h1 saat memuat dan saat gagal", async () => {
+it("tetap punya h1 saat memuat dan saat gagal", async () => {
     server.use(http.get(`${API}/provider/me`, () => fail(500, "INTERNAL_ERROR", "Server sedang sibuk.")));
     renderWithClient(<ProviderProfilePage />);
 
@@ -79,5 +79,29 @@ describe("ProviderProfilePage", () => {
 
     expect(await screen.findByText("Server sedang sibuk.", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Profil Provider" })).toBeInTheDocument();
+  });
+
+  it("memberi nama tiap baris jadwal dan memindahkan fokus setelah baris dihapus", async () => {
+    mockSession({ provider: true });
+    renderWithClient(<ProviderProfilePage />);
+
+    const jadwal = await screen.findByRole("region", { name: "Jadwal ketersediaan" });
+    const tambah = within(jadwal).getByRole("button", { name: "Tambah jadwal" });
+    fireEvent.click(tambah);
+
+    // Label Hari/Mulai/Selesai berulang; grup memberi konteks baris.
+    const baris2 = within(jadwal).getByRole("group", { name: "Jadwal 2" });
+    expect(within(baris2).getByRole("combobox", { name: "Hari" })).toBeInTheDocument();
+
+    // Hapus baris 1: baris 2 naik ke posisinya, fokus ke tombol Hapus-nya.
+    fireEvent.click(within(jadwal).getByRole("button", { name: "Hapus jadwal 1" }));
+    await waitFor(() => expect(within(jadwal).getByRole("button", { name: "Hapus jadwal 1" })).toHaveFocus());
+
+    // Baris terakhir dihapus: fokus ke "Tambah jadwal".
+    fireEvent.click(within(jadwal).getByRole("button", { name: "Hapus jadwal 1" }));
+    await waitFor(() => expect(tambah).toHaveFocus());
+    expect(within(jadwal).queryByRole("group")).not.toBeInTheDocument();
+  });
+});
   });
 });

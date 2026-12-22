@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type RefObject } from "react";
 
 import { CardsSkeleton } from "@/components/features/dashboard/query-state";
 import { Button, buttonClassName } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { Modal } from "@/components/ui/modal";
 import type { SelectOption } from "@/components/ui/select";
 import { useNotify } from "@/components/ui/use-notify";
 import { useCategories, useDeleteService, useProviderServices, type CatalogService } from "@/lib/api/catalog";
+import { errorMessage } from "@/lib/api/error-message";
 import { useMyProvider } from "@/lib/api/provider";
 import type { Category } from "@/lib/api/search-types";
 import { formatRupiah } from "@/lib/utils/format";
@@ -37,6 +38,19 @@ export function MyServices() {
   const services = useProviderServices(providerId);
   const categories = useCategories();
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  // Diisi hanya saat tambah/hapus berhasil: tombol pemicunya (di empty state atau kartu yang
+  // dihapus) akan hilang, jadi fokus dipindah ke "Tambah layanan". Saat batal tetap null,
+  // sehingga fokus kembali ke pemicu.
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+
+  const openDialog = (next: Dialog) => {
+    returnFocusRef.current = null;
+    setDialog(next);
+  };
+  const focusAddButtonOnClose = () => {
+    returnFocusRef.current = addButtonRef.current;
+  };
 
   const categoryOptions = useMemo(() => toCategoryOptions(categories.data ?? []), [categories.data]);
   const categoryName = (id: string) => categoryOptions.find((option) => option.value === id)?.label ?? "-";
@@ -48,7 +62,7 @@ export function MyServices() {
         <p className="text-sm text-muted-foreground">Layanan yang Anda tawarkan ke customer.</p>
       </div>
       {providerId && (
-        <Button onClick={() => setDialog({ type: "create" })} disabled={!categories.isSuccess}>
+        <Button ref={addButtonRef} onClick={() => openDialog({ type: "create" })} disabled={!categories.isSuccess}>
           Tambah layanan
         </Button>
       )}
@@ -85,7 +99,7 @@ export function MyServices() {
         title="Belum ada layanan"
         description="Tambahkan layanan pertama Anda agar customer bisa menemukannya di pencarian."
         action={
-          <Button size="sm" onClick={() => setDialog({ type: "create" })}>
+          <Button size="sm" onClick={() => openDialog({ type: "create" })}>
             Tambah layanan
           </Button>
         }
@@ -108,10 +122,10 @@ export function MyServices() {
               </p>
             </CardContent>
             <CardFooter className="gap-2">
-              <Button size="sm" variant="outline" onClick={() => setDialog({ type: "edit", service })}>
+              <Button size="sm" variant="outline" onClick={() => openDialog({ type: "edit", service })}>
                 Edit
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setDialog({ type: "delete", service })}>
+              <Button size="sm" variant="ghost" onClick={() => openDialog({ type: "delete", service })}>
                 Hapus
               </Button>
             </CardFooter>
@@ -134,41 +148,68 @@ export function MyServices() {
           providerId={providerId}
           categoryOptions={categoryOptions}
           service={dialog?.type === "edit" ? dialog.service : undefined}
+          returnFocusRef={returnFocusRef}
+          // Edit: kartu dan tombol Edit-nya tetap ada, fokus kembali ke sana.
+          onSaved={dialog?.type === "create" ? focusAddButtonOnClose : undefined}
         />
       )}
       <DeleteServiceModal
         service={dialog?.type === "delete" ? dialog.service : undefined}
         onClose={() => setDialog(null)}
+        onDeleted={focusAddButtonOnClose}
+        returnFocusRef={returnFocusRef}
       />
     </div>
   );
 }
 
-function DeleteServiceModal({ service, onClose }: { service?: CatalogService; onClose: () => void }) {
+function DeleteServiceModal({
+  service,
+  onClose,
+  onDeleted,
+  returnFocusRef,
+}: {
+  service?: CatalogService;
+  onClose: () => void;
+  /** Dipanggil setelah hapus berhasil, sebelum modal ditutup. */
+  onDeleted: () => void;
+  returnFocusRef: RefObject<HTMLElement | null>;
+}) {
   const deleteMutation = useDeleteService();
   const notify = useNotify();
+  const [deleteError, setDeleteError] = useState<string>();
+
+  const close = () => {
+    setDeleteError(undefined);
+    onClose();
+  };
 
   const onConfirm = async () => {
     if (!service) return;
+    setDeleteError(undefined);
     try {
       await deleteMutation.mutateAsync(service.id);
       notify.success("Layanan dihapus");
-      onClose();
+      onDeleted();
+      close();
     } catch (error) {
-      notify.error("Gagal menghapus layanan", error);
+      // Inline, bukan toast: modal masih terbuka (lihat Modal `error`).
+      setDeleteError(`Gagal menghapus layanan. ${errorMessage(error)}`);
     }
   };
 
   return (
     <Modal
       open={Boolean(service)}
-      onClose={onClose}
+      onClose={close}
+      error={deleteError}
+      returnFocusRef={returnFocusRef}
       size="sm"
       title="Hapus layanan?"
       description={service ? `"${service.title}" tidak akan tampil lagi di pencarian.` : undefined}
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={deleteMutation.isPending}>
+          <Button variant="outline" onClick={close} disabled={deleteMutation.isPending}>
             Batal
           </Button>
           <Button variant="destructive" loading={deleteMutation.isPending} onClick={onConfirm}>

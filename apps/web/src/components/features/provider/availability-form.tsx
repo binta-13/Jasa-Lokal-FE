@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useRef } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,25 @@ export function AvailabilityForm({ slots }: { slots: AvailabilitySlot[] }) {
   });
   const { fields, append, remove } = useFieldArray({ control, name: "slots" });
 
+  // Tombol Hapus yang diklik ikut hilang bersama barisnya. Setelah baris dihapus, fokus pindah ke
+  // tombol Hapus baris yang kini menempati posisinya, baris sebelumnya, atau "Tambah jadwal".
+  const removeButtonsRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const focusAfterRemoveRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const index = focusAfterRemoveRef.current;
+    if (index === null) return;
+    focusAfterRemoveRef.current = null;
+    const target = fields.length > 0 ? removeButtonsRef.current[Math.min(index, fields.length - 1)] : null;
+    (target ?? addButtonRef.current)?.focus();
+  }, [fields]);
+
+  const removeSlot = (index: number) => {
+    focusAfterRemoveRef.current = index;
+    remove(index);
+  };
+
   const onSubmit = async (values: AvailabilityFormValues) => {
     try {
       await replaceMutation.mutateAsync(values.slots.map((slot) => ({ ...slot, dayOfWeek: Number(slot.dayOfWeek) })));
@@ -50,41 +70,50 @@ export function AvailabilityForm({ slots }: { slots: AvailabilitySlot[] }) {
         {fields.map((field, index) => {
           const slotErrors = errors.slots?.[index];
           return (
-            <li key={field.id} className="grid gap-3 rounded-md border p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-start">
-              <Select
-                label="Hari"
-                options={DAY_OPTIONS}
-                error={slotErrors?.dayOfWeek?.message}
-                {...register(`slots.${index}.dayOfWeek`)}
-              />
-              <Input
-                label="Mulai"
-                type="time"
-                error={slotErrors?.startTime?.message}
-                {...register(`slots.${index}.startTime`)}
-              />
-              <Input
-                label="Selesai"
-                type="time"
-                error={slotErrors?.endTime?.message}
-                {...register(`slots.${index}.endTime`)}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="sm:mt-7"
-                aria-label={`Hapus jadwal ${index + 1}`}
-                onClick={() => remove(index)}
-              >
-                Hapus
-              </Button>
+            <li key={field.id}>
+              {/* fieldset + legend: label Hari/Mulai/Selesai berulang di tiap baris, jadi screen
+                  reader perlu tahu baris mana yang sedang diisi ("Jadwal 2, Hari"). */}
+              <fieldset className="grid min-w-0 gap-3 rounded-md border p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-start">
+                <legend className="sr-only">Jadwal {index + 1}</legend>
+                <Select
+                  label="Hari"
+                  options={DAY_OPTIONS}
+                  error={slotErrors?.dayOfWeek?.message}
+                  {...register(`slots.${index}.dayOfWeek`)}
+                />
+                <Input
+                  label="Mulai"
+                  type="time"
+                  error={slotErrors?.startTime?.message}
+                  {...register(`slots.${index}.startTime`)}
+                />
+                <Input
+                  label="Selesai"
+                  type="time"
+                  error={slotErrors?.endTime?.message}
+                  {...register(`slots.${index}.endTime`)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="sm:mt-7"
+                  aria-label={`Hapus jadwal ${index + 1}`}
+                  ref={(element) => {
+                    removeButtonsRef.current[index] = element;
+                  }}
+                  onClick={() => removeSlot(index)}
+                >
+                  Hapus
+                </Button>
+              </fieldset>
             </li>
           );
         })}
       </ul>
       <div className="flex flex-wrap gap-2">
         <Button
+          ref={addButtonRef}
           type="button"
           variant="outline"
           onClick={() => append({ dayOfWeek: "1", startTime: "08:00", endTime: "17:00" })}
