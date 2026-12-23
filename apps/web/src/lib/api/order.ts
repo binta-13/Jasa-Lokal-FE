@@ -1,16 +1,17 @@
 // SEMENTARA, pindahkan ke packages/contracts setelah JK-04.
 //
-// Kontrak order-service BE lewat gateway (POST /api/v1/order/orders), dari kode BE commit
+// Kontrak order-service BE lewat gateway (/api/v1/order/orders), dari kode BE commit
 // 8e74cd4. Harga dihitung BE dari layanan; FE tidak mengirim harga. `scheduledAt` wajib ISO
 // UTC berakhiran "Z" dan harus setelah waktu server. BE tidak punya Idempotency-Key.
 //
-// Status order BE (bayar dulu: PENDING_PAYMENT -> PAID -> ACCEPTED) berbeda dengan state
-// machine di CLAUDE.md (provider menerima dulu). Menunggu keputusan TL; label di bawah hanya
-// menampilkan apa yang dikirim BE.
-import { useMutation } from "@tanstack/react-query";
+// Alur status mengikuti BE (keputusan TL, JK-29): bayar dulu, PENDING_PAYMENT -> PAID ->
+// ACCEPTED -> IN_PROGRESS -> COMPLETED -> REVIEWED. Status hanya berubah lewat POST transisi
+// dengan `event`; FE tidak pernah mengirim status.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { apiRequest } from "./client";
+import { ApiError, apiGet, apiRequest } from "./client";
+import { queryKeys } from "./query-keys";
 
 export type CreateOrderInput = {
   providerId: string;
@@ -56,17 +57,124 @@ export function useCreateOrder() {
   });
 }
 
-const ORDER_STATUS_LABELS = new Map<string, string>([
-  ["PENDING_PAYMENT", "Menunggu pembayaran"],
-  ["PAID", "Sudah dibayar"],
-  ["ACCEPTED", "Diterima penyedia"],
-  ["IN_PROGRESS", "Sedang dikerjakan"],
-  ["COMPLETED", "Selesai"],
-  ["REVIEWED", "Sudah diulas"],
-  ["REJECTED", "Ditolak penyedia"],
-  ["CANCELLED", "Dibatalkan"],
-  ["EXPIRED", "Kedaluwarsa"],
-]);
+/** Sudut pandang daftar pesanan, nilai query `as` di BE. */
+export type OrderRole = "customer" | "provider";
+
+/** Event transisi yang boleh dikirim FE. Event sistem dan REVIEW (JK-37) sengaja tidak ada. */
+export type OrderAction = "ACCEPT" | "REJECT" | "START" | "COMPLETE" | "CANCEL";
+
+/** Bentuk pesanan di daftar dan respons transisi, sama longgarnya dengan respons buat order. */
+export type Order = CreatedOrder;
+
+export const ORDERS_PAGE_SIZE = 20;
+
+const ordersResponseSchema = z.object({
+  data: z.array(createdOrderSchema),
+  error: z.null(),
+  meta: z.object({
+    total: z.number().int().nonnegative(),
+    page: z.number().int().positive(),
+    pageSize: z.number().int().positive(),
+  }),
+});
+
+export type OrdersPage = { items: Order[]; total: number; page: number; pageSize: number };
+
+/** Satu halaman pesanan, terbaru dulu. `as=provider` tanpa profil provider menghasilkan daftar kosong. */
+export async function fetchOrders(
+  as: OrderRole,
+  page: number,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<OrdersPage> {
+  const { data, meta } = await apiGet("/api/v1/order/orders", ordersResponseSchema, {
+    query: new URLSearchParams({ as, page: String(page), pageSize: String(ORDERS_PAGE_SIZE) }),
+    signal,
+  });
+  return { items: data, ...meta };
+}
+
+export function useOrders(as: OrderRole, page: number) {
+  return useQuery({
+    queryKey: queryKeys.order.list(as, page),
+    queryFn: ({ signal }) => fetchOrders(as, page, { signal }),
+    // Status bisa diubah pihak lain, dan order baru harus langsung terlihat setelah dibuat.
+    staleTime: 0,
+  });
+}
+
+export type TransitionOrderInput = { orderId: string; event: OrderAction };
+
+export async function transitionOrder({ orderId, event }: TransitionOrderInput): Promise<Order> {
+  const response = await apiRequest(
+    `/api/v1/order/orders/${encodeURIComponent(orderId)}/transitions`,
+    createOrderResponseSchema,
+    { method: "POST", body: { event } },
+  );
+  return response.data;
+}
+
+/** Error yang berarti daftar di layar sudah tidak sesuai dengan data BE. */
+function isStaleOrderError(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false;
+  // INVALID_RESPONSE: BE menjawab 2xx, jadi transisi kemungkinan sudah terjadi.
+  return error.status === 403 || error.status === 404 || error.status === 409 || error.code === "INVALID_RESPONSE";
+}
+
+export function useTransitionOrder() {
+  const queryClient = useQueryClient();
+  // Sengaja tidak ditunggu: aksi sudah selesai walau muat ulang daftar lambat atau gagal.
+  const refreshLists = () => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.order.lists });
+  };
+
+  return useMutation({
+    mutationFn: transitionOrder,
+    retry: false,
+    // Default "online" menahan mutasi saat offline lalu mengirimnya sendiri ketika online lagi.
+    // Aksi seperti CANCEL harus langsung gagal agar pengguna yang memutuskan untuk mengulang.
+    networkMode: "always",
+    onSuccess: (updated) => {
+      // Pasang snapshot BE dulu agar tombol untuk status lama tidak sempat tampil lagi.
+      queryClient.setQueriesData<OrdersPage>({ queryKey: queryKeys.order.lists }, (current) =>
+        current && {
+          ...current,
+          items: current.items.map((order) => (order.orderId === updated.orderId ? updated : order)),
+        },
+      );
+      refreshLists();
+    },
+    onError: (error) => {
+      if (isStaleOrderError(error)) refreshLists();
+    },
+  });
+}
+
+export const ORDER_STATUSES = [
+  "PENDING_PAYMENT",
+  "PAID",
+  "ACCEPTED",
+  "IN_PROGRESS",
+  "COMPLETED",
+  "REVIEWED",
+  "REJECTED",
+  "CANCELLED",
+  "EXPIRED",
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+const STATUS_LABELS: Record<OrderStatus, string> = {
+  PENDING_PAYMENT: "Menunggu pembayaran",
+  PAID: "Sudah dibayar",
+  ACCEPTED: "Diterima penyedia",
+  IN_PROGRESS: "Sedang dikerjakan",
+  COMPLETED: "Selesai",
+  REVIEWED: "Sudah diulas",
+  REJECTED: "Ditolak penyedia",
+  CANCELLED: "Dibatalkan",
+  EXPIRED: "Kedaluwarsa",
+};
+// Map, bukan objek biasa, agar status seperti "constructor" tidak cocok dengan prototype.
+const ORDER_STATUS_LABELS = new Map<string, string>(Object.entries(STATUS_LABELS));
 
 /** Label status untuk UI. Status yang belum dikenal FE ditampilkan apa adanya. */
 export function orderStatusLabel(status: string): string {

@@ -1,4 +1,5 @@
 import type { ProviderFilters } from "./provider-directory";
+import type { OrderRole } from "./order";
 import { normalizeSearchFilters, type SearchFilters } from "./search-params";
 
 /**
@@ -14,6 +15,11 @@ export const queryKeys = {
     providerServices: (providerId: string) => ["catalog", "services", { providerId }] as const,
     // Di bawah ["catalog", "services"] agar ikut di-invalidate mutasi layanan.
     service: (id: string) => ["catalog", "services", "detail", id] as const,
+  },
+  order: {
+    /** Prefix semua daftar pesanan (tiap `as` dan `page`), untuk invalidasi. */
+    lists: ["order", "list"] as const,
+    list: (as: OrderRole, page: number) => ["order", "list", { as, page }] as const,
   },
   provider: {
     me: ["provider", "me"] as const,

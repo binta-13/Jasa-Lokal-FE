@@ -1,9 +1,22 @@
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { createElement, type ReactNode } from "react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { server } from "@/mocks/server";
 
-import { createOrder, orderStatusLabel } from "./order";
+import {
+  createOrder,
+  fetchOrders,
+  ORDER_STATUSES,
+  orderStatusLabel,
+  transitionOrder,
+  useOrders,
+  useTransitionOrder,
+  type OrdersPage,
+} from "./order";
+import { queryKeys } from "./query-keys";
 import { setSession } from "./token-store";
 
 const URL_ORDERS = "http://api.test/api/v1/order/orders";
@@ -81,7 +94,163 @@ describe("createOrder", () => {
   });
 });
 
+const ORDER_ID = createdOrder.orderId;
+const URL_TRANSITION = `${URL_ORDERS}/${ORDER_ID}/transitions`;
+
+const listResponse = (items: unknown[], meta: object = {}) =>
+  HttpResponse.json({
+    data: items,
+    error: null,
+    meta: { count: items.length, total: items.length, page: 1, pageSize: 20, requestId: "r-1", ...meta },
+  });
+const updated = (status: string) =>
+  HttpResponse.json({ data: { ...createdOrder, status }, error: null, meta: { requestId: "r-1" } });
+const failed = (status: number, code: string) =>
+  HttpResponse.json({ data: null, error: { code, message: "Pesan BE" }, meta: {} }, { status });
+
+describe("fetchOrders", () => {
+  it("mengirim as, page, pageSize dan mengembalikan item beserta info halaman", async () => {
+    const queries: Record<string, string>[] = [];
+    server.use(
+      http.get(URL_ORDERS, ({ request }) => {
+        queries.push(Object.fromEntries(new URL(request.url).searchParams));
+        return listResponse([createdOrder], { total: 21, page: 2 });
+      }),
+    );
+
+    const result = await fetchOrders("provider", 2);
+
+    expect(queries).toEqual([{ as: "provider", page: "2", pageSize: "20" }]);
+    expect(result).toMatchObject({ total: 21, page: 2, pageSize: 20 });
+    expect(result.items.map((order) => order.orderId)).toEqual([ORDER_ID]);
+  });
+
+  it("satu status yang belum dikenal tidak menggagalkan seluruh daftar", async () => {
+    server.use(http.get(URL_ORDERS, () => listResponse([createdOrder, { ...createdOrder, status: "DISPUTED" }])));
+    const { items } = await fetchOrders("customer", 1);
+    expect(items.map((order) => order.status)).toEqual(["PENDING_PAYMENT", "DISPUTED"]);
+  });
+
+  it("meta tanpa total ditolak sebagai INVALID_RESPONSE", async () => {
+    server.use(http.get(URL_ORDERS, () => listResponse([], { total: undefined })));
+    await expect(fetchOrders("customer", 1)).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  });
+});
+
+describe("transitionOrder", () => {
+  it("hanya mengirim event, tanpa status", async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(URL_TRANSITION, async ({ request }) => {
+        bodies.push(await request.json());
+        return updated("ACCEPTED");
+      }),
+    );
+    await expect(transitionOrder({ orderId: ORDER_ID, event: "ACCEPT" })).resolves.toMatchObject({ status: "ACCEPTED" });
+    expect(bodies).toEqual([{ event: "ACCEPT" }]);
+  });
+});
+
+describe("useTransitionOrder", () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  const listKeys = [
+    queryKeys.order.list("customer", 1),
+    queryKeys.order.list("customer", 2),
+    queryKeys.order.list("provider", 1),
+  ];
+
+  /** Hook dengan tiga daftar di cache; daftar tanpa observer tidak di-fetch ulang. */
+  function setup() {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const page: OrdersPage = { items: [createdOrder], total: 1, page: 1, pageSize: 20 };
+    listKeys.forEach((key) => queryClient.setQueryData(key, page));
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    const { result } = renderHook(() => useTransitionOrder(), { wrapper });
+    return {
+      queryClient,
+      wrapper,
+      cancel: () => result.current.mutateAsync({ orderId: ORDER_ID, event: "CANCEL" }),
+      invalidated: () => listKeys.map((key) => queryClient.getQueryState(key)?.isInvalidated),
+    };
+  }
+
+  it("sukses: status di cache langsung diperbarui dan semua halaman daftar di-invalidasi", async () => {
+    server.use(http.post(URL_TRANSITION, () => updated("CANCELLED")));
+    const { queryClient, cancel, invalidated } = setup();
+
+    await cancel();
+
+    for (const key of listKeys) {
+      expect(queryClient.getQueryData<OrdersPage>(key)?.items[0]?.status).toBe("CANCELLED");
+    }
+    expect(invalidated()).toEqual([true, true, true]);
+  });
+
+  it("sukses: daftar yang sedang tampil dimuat ulang dari BE", async () => {
+    let listRequests = 0;
+    server.use(
+      http.get(URL_ORDERS, () => {
+        listRequests += 1;
+        return listResponse([createdOrder], { total: listRequests });
+      }),
+      http.post(URL_TRANSITION, () => updated("CANCELLED")),
+    );
+    const { wrapper, cancel } = setup();
+    const { result } = renderHook(() => useOrders("customer", 1), { wrapper });
+    // staleTime 0: data yang sudah ada di cache tetap dimuat ulang saat daftar dibuka.
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
+    expect(listRequests).toBe(1);
+
+    await cancel();
+
+    await waitFor(() => expect(result.current.data?.total).toBe(2));
+  });
+
+  it.each([
+    [409, "CONFLICT", true],
+    [409, "ORDER_INVALID_TRANSITION", true],
+    [403, "FORBIDDEN", true],
+    [404, "NOT_FOUND", true],
+    [500, "INTERNAL_ERROR", false],
+  ])("error %i %s: daftar di-invalidasi = %s", async (status, code, expected) => {
+    server.use(http.post(URL_TRANSITION, () => failed(status, code)));
+    const { cancel, invalidated } = setup();
+    await expect(cancel()).rejects.toMatchObject({ code, status });
+    expect(invalidated()).toEqual([expected, expected, expected]);
+  });
+
+  it("respons 2xx yang tidak sesuai format: daftar di-invalidasi karena transisi mungkin terjadi", async () => {
+    server.use(http.post(URL_TRANSITION, () => HttpResponse.json({ data: null, error: null, meta: {} })));
+    const { cancel, invalidated } = setup();
+    await expect(cancel()).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+    expect(invalidated()).toEqual([true, true, true]);
+  });
+
+  it("offline: langsung gagal, tidak ditahan untuk dikirim saat online lagi", async () => {
+    let requests = 0;
+    server.use(
+      http.post(URL_TRANSITION, () => {
+        requests += 1;
+        return HttpResponse.error();
+      }),
+    );
+    const { cancel, invalidated } = setup();
+    onlineManager.setOnline(false);
+
+    await expect(cancel()).rejects.toMatchObject({ code: "NETWORK_ERROR" });
+
+    expect(requests).toBe(1);
+    expect(invalidated()).toEqual([false, false, false]);
+  });
+});
+
 describe("orderStatusLabel", () => {
+  it("setiap status BE punya label", () => {
+    for (const status of ORDER_STATUSES) expect(orderStatusLabel(status)).not.toBe(status);
+  });
+
   it("memberi label Indonesia dan menampilkan status tak dikenal apa adanya", () => {
     expect(orderStatusLabel("PENDING_PAYMENT")).toBe("Menunggu pembayaran");
     expect(orderStatusLabel("CANCELLED")).toBe("Dibatalkan");
