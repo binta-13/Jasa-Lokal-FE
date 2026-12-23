@@ -70,7 +70,7 @@ describe("ProviderProfilePage", () => {
     );
   });
 
-it("tetap punya h1 saat memuat dan saat gagal", async () => {
+  it("tetap punya h1 saat memuat dan saat gagal", async () => {
     server.use(http.get(`${API}/provider/me`, () => fail(500, "INTERNAL_ERROR", "Server sedang sibuk.")));
     renderWithClient(<ProviderProfilePage />);
 
@@ -103,4 +103,3 @@ it("tetap punya h1 saat memuat dan saat gagal", async () => {
     expect(within(jadwal).queryByRole("group")).not.toBeInTheDocument();
   });
 });
-
