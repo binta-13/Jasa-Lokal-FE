@@ -103,5 +103,4 @@ it("tetap punya h1 saat memuat dan saat gagal", async () => {
     expect(within(jadwal).queryByRole("group")).not.toBeInTheDocument();
   });
 });
-  });
-});
+
