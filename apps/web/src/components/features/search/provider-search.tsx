@@ -143,13 +143,13 @@ function Results({ filters, query }: { filters: ProviderFilters; query: ReturnTy
   }
 
   return (
-    <section aria-labelledby="hasil-title" className={cn("space-y-4", query.isPlaceholderData && "opacity-85")}>
+    <section aria-labelledby="hasil-title" className="space-y-4">
       <h2 id="hasil-title" className="text-xl font-extrabold tracking-tight">
         {meta.total} provider ditemukan
       </h2>
       <ul className={RESULTS_GRID}>
         {data.map((provider) => (
-          <ProviderCard key={provider.id} provider={provider} />
+          <ProviderCard key={provider.id} provider={provider} stale={query.isPlaceholderData} />
         ))}
       </ul>
       {meta.totalPages > 1 && <Pagination filters={filters} totalPages={meta.totalPages} />}

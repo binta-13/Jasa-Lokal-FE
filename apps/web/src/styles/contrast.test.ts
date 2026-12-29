@@ -97,13 +97,13 @@ describe("kontras token warna", () => {
 });
 
 describe("kontras teks dengan opacity", () => {
-  const searchPath = "../components/features/search/provider-search.tsx";
+  const cardPath = "../components/features/search/provider-card.tsx";
   const buttonPath = "../components/ui/button.tsx";
   const background = rgb("background");
 
   it("hasil pencarian yang sedang dimuat ulang tetap terbaca", () => {
-    const fade = classAlpha(searchPath, /isPlaceholderData && "opacity-(\d+)"/);
-    for (const token of ["foreground", "muted-foreground"]) {
+    const fade = classAlpha(cardPath, /stale && "opacity-(\d+)"/);
+    for (const token of ["foreground", "muted-foreground", "primary-hover"]) {
       expect(ratio(over(rgb(token), background, fade), background), token).toBeGreaterThanOrEqual(4.5);
     }
   });
