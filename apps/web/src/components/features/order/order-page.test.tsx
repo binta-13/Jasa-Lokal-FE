@@ -211,7 +211,7 @@ describe("OrderPage", () => {
     expect(screen.getByText("Menunggu pembayaran")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ke dashboard" })).toHaveAttribute("href", "/dashboard");
     expect(screen.getByRole("link", { name: "Lihat layanan lain" })).toHaveAttribute("href", "/cari");
-    expect(document.querySelector('a[href="/dashboard/pesanan"]')).toBeNull();
+    expect(screen.getByRole("link", { name: "Lihat pesanan saya" })).toHaveAttribute("href", "/dashboard/pesanan");
     expect(screen.queryByRole("button", { name: "Kirim pesanan" })).not.toBeInTheDocument();
   });
 
