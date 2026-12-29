@@ -1,9 +1,10 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { ToastProvider } from "@/components/ui/toast";
+import { removeLegacyRefreshToken } from "@/lib/api/legacy-token-cleanup";
 
 export function Providers({ children }: { children: ReactNode }) {
   // Dibuat di useState agar satu instance per sesi browser dan tidak
@@ -19,6 +20,8 @@ export function Providers({ children }: { children: ReactNode }) {
         },
       }),
   );
+
+  useEffect(() => removeLegacyRefreshToken(), []);
 
   return (
     <QueryClientProvider client={queryClient}>

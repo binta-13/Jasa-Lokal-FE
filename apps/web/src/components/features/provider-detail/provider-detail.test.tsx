@@ -46,7 +46,13 @@ function mockApi({
   provider = () => ok(providerFixture),
   services = () => servicesOk([service(1, "FIXED", "75000"), service(2, "HOURLY", "50000.00")]),
 }: { provider?: () => Response; services?: () => Response } = {}) {
-  server.use(http.get(`${API}/provider/${ID}`, provider), http.get(`${API}/catalog/services`, services));
+  server.use(
+    http.get(`${API}/provider/${ID}`, provider),
+    http.get(`${API}/catalog/services`, services),
+    http.get(`${API}/review/reviews/provider/${ID}`, () =>
+      HttpResponse.json({ data: [], error: null, meta: { total: 0, page: 1, pageSize: 10 } }),
+    ),
+  );
 }
 
 describe("ProviderDetail", () => {
@@ -79,7 +85,7 @@ describe("ProviderDetail", () => {
 
     await screen.findByRole("heading", { level: 3, name: "Layanan 2" });
     const levels = screen.getAllByRole("heading").map((heading) => Number(heading.tagName.slice(1)));
-    expect(levels).toEqual([1, 2, 2, 3, 3]);
+    expect(levels).toEqual([1, 2, 2, 3, 3, 2]);
   });
 
   it("menerima respons tanpa categories dan bio", async () => {

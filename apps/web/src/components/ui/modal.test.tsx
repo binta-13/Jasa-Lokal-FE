@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { useRef, useState } from "react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { StrictMode, useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Button } from "./button";
@@ -87,6 +87,40 @@ describe("Modal", () => {
     rerender(modal(true));
     tryToClose();
     expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it("tetap terbuka bila di-mount dengan open=true di Strict Mode", async () => {
+    // Seperti browser: event `close` datang asinkron, setelah Strict Mode membuka dialog lagi.
+    const closeEvents = vi.fn();
+    const close = vi.spyOn(HTMLDialogElement.prototype, "close").mockImplementation(function (this: HTMLDialogElement) {
+      this.removeAttribute("open");
+      setTimeout(() => {
+        closeEvents();
+        this.dispatchEvent(new Event("close"));
+      });
+    });
+    try {
+      const onClose = vi.fn();
+      render(
+        <StrictMode>
+          <Modal open onClose={onClose} title="Edit layanan" />
+        </StrictMode>,
+      );
+      await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+      expect(closeEvents).toHaveBeenCalledTimes(1);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog", { name: "Edit layanan" })).toHaveAttribute("open");
+    } finally {
+      close.mockRestore();
+    }
+  });
+
+  it("memanggil onClose bila browser menutup dialog tanpa event cancel", () => {
+    const onClose = vi.fn();
+    render(<Modal open onClose={onClose} title="Edit layanan" />);
+    screen.getByRole<HTMLDialogElement>("dialog", { name: "Edit layanan" }).close();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("mengembalikan fokus ke pemicu saat ditutup", () => {

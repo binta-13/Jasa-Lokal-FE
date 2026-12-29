@@ -2,7 +2,6 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
 
-import { clearSession } from "@/lib/api/token-store";
 import { server } from "@/mocks/server";
 
 // Request yang tidak punya handler dianggap bug di test.
@@ -26,7 +25,5 @@ if (typeof HTMLDialogElement.prototype.showModal !== "function") {
 
 afterEach(() => {
   cleanup();
-  // Token tidak boleh terbawa antar-test.
-  clearSession();
   window.localStorage.clear();
 });
