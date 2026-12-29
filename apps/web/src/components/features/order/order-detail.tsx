@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { CardsSkeleton } from "@/components/features/dashboard/query-state";
+import { OrderReview } from "@/components/features/review/order-review";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -15,7 +16,7 @@ import { OrderStatusBadge } from "./order-status-badge";
 import { OrderTimeline } from "./order-timeline";
 import { ORDER_VIEWS } from "./order-views";
 
-/** Halaman detail pesanan, hanya untuk dibaca. Aksi tetap di daftar. */
+/** Halaman detail pesanan. Aksi status tetap di daftar. */
 export function OrderDetail({ as, id }: { as: OrderRole; id: string }) {
   const { title, path } = ORDER_VIEWS[as];
 
@@ -64,6 +65,8 @@ function Content({ as, id }: { as: OrderRole; id: string }) {
         <OrderSummary order={order.data} />
         <OrderTimeline status={order.data.status} createdAt={order.data.createdAt} />
       </div>
+      {/* BE hanya melayani ulasan pesanan untuk customer pemiliknya. */}
+      {as === "customer" && <OrderReview orderId={order.data.orderId} status={order.data.status} />}
     </>
   );
 }

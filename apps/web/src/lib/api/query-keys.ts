@@ -28,6 +28,9 @@ export const queryKeys = {
     detail: (id: string) => ["provider", "detail", id] as const,
     categories: ["provider", "categories"] as const,
   },
+  review: {
+    order: (orderId: string) => ["review", "order", orderId] as const,
+  },
   search: {
     all: ["search"] as const,
     services: (filters: SearchFilters) => ["search", "services", normalizeSearchFilters(filters)] as const,

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDateTime } from "./format";
+import { formatDate, formatDateTime } from "./format";
+
+describe("formatDate", () => {
+  it("menampilkan tanggal dalam WIB, dan input apa adanya bila tidak valid", () => {
+    expect(formatDate("2026-12-23T18:00:00.000Z")).toBe("24 Desember 2026");
+    expect(formatDate("bukan-tanggal")).toBe("bukan-tanggal");
+  });
+});
 
 describe("formatDateTime", () => {
   it("menampilkan hari, tanggal, jam, dan zona waktu", () => {
