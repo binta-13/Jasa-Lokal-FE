@@ -1,38 +1,45 @@
 import Link from "next/link";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { PublicProvider } from "@/lib/api/provider-directory";
+import { cn } from "@/lib/utils/cn";
 import { formatRating } from "@/lib/utils/format";
 
+import { CategoryIcon } from "./category-icon";
+import { categoryTone } from "./category-tone";
+import { initials } from "./initials";
+import { Awning, STALL_BODY, STALL_PANEL } from "./stall";
+
+type ProviderCardProps = {
+  provider: PublicProvider;
+  /** Hasil lama yang masih tampil selagi hasil baru dimuat. */
+  stale?: boolean;
+};
+
 /**
- * Kartu provider di hasil pencarian. Judul adalah link ke profil publik; kartu tidak dibungkus
- * satu link karena chip kategori di dalamnya juga link.
+ * Kartu provider bergaya warung di hasil pencarian. Kartu tidak dibungkus satu link karena
+ * kategori di dalamnya juga link.
  */
-export function ProviderCard({ provider }: { provider: PublicProvider }) {
-  const hasRating = provider.ratingCount > 0;
+export function ProviderCard({ provider, stale = false }: ProviderCardProps) {
+  const { displayName, city, bio, categories, ratingAvg, ratingCount } = provider;
+  const profileHref = `/provider/${encodeURIComponent(provider.id)}`;
+  const mainSlug = categories[0]?.slug;
+  const monogram = initials(displayName);
 
   return (
-    <Card as="li" className="flex flex-col">
-      <CardHeader className="space-y-1">
-        <CardTitle>
-          <Link
-            href={`/provider/${encodeURIComponent(provider.id)}`}
-            className="rounded-sm hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            {provider.displayName}
-          </Link>
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">{provider.city}</p>
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-3">
-        {provider.bio && <p className="line-clamp-3 text-sm text-foreground">{provider.bio}</p>}
-        {provider.categories.length > 0 && (
-          <ul aria-label={`Kategori ${provider.displayName}`} className="flex flex-wrap gap-1.5">
-            {provider.categories.map((category) => (
-              <li key={category.id}>
+    <li className="group flex min-w-0 flex-col wrap-anywhere">
+      <Awning className="motion-safe:transition-transform motion-safe:group-hover:-translate-y-1.5" />
+      <div className={cn(STALL_PANEL, categoryTone(mainSlug))}>
+        <span aria-hidden="true" className="shrink-0 pb-2 text-5xl leading-none font-extrabold tracking-tighter md:text-6xl">
+          {monogram || <CategoryIcon slug={mainSlug ?? ""} className="size-12" />}
+        </span>
+        {categories.length > 0 && (
+          <ul aria-label={`Kategori ${displayName}`} className="flex min-w-0 flex-wrap justify-end gap-x-3">
+            {categories.map((category) => (
+              <li key={category.id} className="min-w-0">
+                {/* Fokus memakai warna teks: cincin merah tidak terlihat di atas panel merah atau hijau. */}
                 <Link
                   href={`/cari?category=${encodeURIComponent(category.slug)}`}
-                  className="inline-flex rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground hover:bg-secondary/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-11 items-center rounded-sm text-right text-sm leading-tight font-bold underline-offset-4 hover:underline focus-visible:outline-current"
                 >
                   {category.name}
                 </Link>
@@ -40,20 +47,37 @@ export function ProviderCard({ provider }: { provider: PublicProvider }) {
             ))}
           </ul>
         )}
-        <p className="mt-auto text-sm text-muted-foreground">
-          {hasRating ? (
-            <>
+      </div>
+      {/* Hanya isi yang meredup: teks putih di panel berwarna akan kehilangan kontras. */}
+      <div className={cn(STALL_BODY, stale && "opacity-85")}>
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="min-w-0 text-xl leading-tight font-extrabold tracking-tight">
+            <Link href={profileHref} className="-my-2.5 inline-block rounded-sm py-2.5 hover:text-primary-hover">
+              {displayName}
+            </Link>
+          </h3>
+          {ratingCount > 0 && (
+            <p className="shrink-0 font-extrabold">
               <span aria-hidden="true" className="text-primary">
                 ★{" "}
               </span>
-              <span className="font-semibold text-foreground">{formatRating(provider.ratingAvg)}</span>
-              <span className="sr-only"> dari 5</span> · {provider.ratingCount} ulasan
-            </>
-          ) : (
-            "Belum ada ulasan"
+              <span className="sr-only">Rating </span>
+              <span>{formatRating(ratingAvg)}</span>
+              <span className="sr-only"> dari 5</span>
+            </p>
           )}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {city} · <span>{ratingCount > 0 ? `${ratingCount} ulasan` : "Belum ada ulasan"}</span>
         </p>
-      </CardContent>
-    </Card>
+        {bio && <p className="line-clamp-3 text-sm">{bio}</p>}
+        <Link
+          href={profileHref}
+          className="mt-auto inline-flex min-h-11 items-center self-start rounded-sm text-sm font-bold text-primary-hover underline underline-offset-4"
+        >
+          Lihat profil <span className="sr-only">{displayName}</span>
+        </Link>
+      </div>
+    </li>
   );
 }

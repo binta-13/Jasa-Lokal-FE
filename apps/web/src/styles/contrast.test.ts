@@ -71,6 +71,23 @@ const pairs: [string, string, number][] = [
   ["success-foreground", "success", 4.5], // teks badge status pesanan, juga ikon di ilustrasi
   ["success", "background", 3], // garis kiri toast
   ["warning", "background", 3],
+  // Warna fasad dan malam (JK-51).
+  ["sun-foreground", "sun", 4.5],
+  ["teal-foreground", "teal", 4.5],
+  ["salmon-foreground", "salmon", 4.5],
+  ["navy-foreground", "navy", 4.5],
+  ["leaf-foreground", "leaf", 4.5],
+  ["sky-foreground", "sky", 4.5],
+  ["muted-foreground", "sky", 4.5],
+  ["primary-hover", "sky", 4.5], // logo dan hover link di header publik
+  ["primary-hover", "background", 4.5], // hover link di panel menu mobile
+  ["night-foreground", "night", 4.5],
+  ["night-muted", "night", 4.5],
+  ["night-foreground", "night-deep", 4.5],
+  ["night-muted", "night-deep", 4.5],
+  ["ring", "sky", 3],
+  ["ring", "night", 3],
+  ["ring", "night-deep", 3],
 ];
 
 describe("kontras token warna", () => {
@@ -80,13 +97,13 @@ describe("kontras token warna", () => {
 });
 
 describe("kontras teks dengan opacity", () => {
-  const searchPath = "../components/features/search/provider-search.tsx";
+  const cardPath = "../components/features/search/provider-card.tsx";
   const buttonPath = "../components/ui/button.tsx";
   const background = rgb("background");
 
   it("hasil pencarian yang sedang dimuat ulang tetap terbaca", () => {
-    const fade = classAlpha(searchPath, /isPlaceholderData && "opacity-(\d+)"/);
-    for (const token of ["foreground", "muted-foreground"]) {
+    const fade = classAlpha(cardPath, /stale && "opacity-(\d+)"/);
+    for (const token of ["foreground", "muted-foreground", "primary-hover"]) {
       expect(ratio(over(rgb(token), background, fade), background), token).toBeGreaterThanOrEqual(4.5);
     }
   });

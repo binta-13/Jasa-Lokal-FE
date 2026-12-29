@@ -54,7 +54,7 @@ export function MobileNav() {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpenedAt(open ? null : pathname)}
-        className={buttonClassName({ variant: "ghost", size: "sm" })}
+        className="grid size-11.5 cursor-pointer place-items-center rounded-full bg-secondary text-secondary-foreground transition-colors hover:bg-secondary/80"
       >
         <span className="sr-only">Menu</span>
         <svg
@@ -62,11 +62,11 @@ export function MobileNav() {
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
+          strokeWidth="2.4"
           strokeLinecap="round"
-          className="size-5"
+          className="size-5.5"
         >
-          {open ? <path d="M18 6 6 18M6 6l12 12" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
+          {open ? <path d="M18 6 6 18M6 6l12 12" /> : <path d="M4 8h16M4 16h16" />}
         </svg>
       </button>
 
@@ -77,11 +77,15 @@ export function MobileNav() {
             <Link
               href={authNavItems.login.href}
               onClick={close}
-              className={buttonClassName({ variant: "outline" })}
+              className={buttonClassName({ variant: "outline", size: "lg", shape: "pill" })}
             >
               {authNavItems.login.label}
             </Link>
-            <Link href={authNavItems.register.href} onClick={close} className={buttonClassName()}>
+            <Link
+              href={authNavItems.register.href}
+              onClick={close}
+              className={buttonClassName({ variant: "secondary", size: "lg", shape: "pill" })}
+            >
               {authNavItems.register.label}
             </Link>
           </div>

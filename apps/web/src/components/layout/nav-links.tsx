@@ -9,8 +9,8 @@ import { isActivePath } from "@/lib/utils/is-active-path";
 import type { NavItem } from "./nav-config";
 
 const orientationClasses = {
-  horizontal: { list: "flex items-center gap-1", link: "px-3 py-2" },
-  vertical: { list: "flex flex-col gap-1", link: "block px-3 py-2.5" },
+  horizontal: { list: "flex items-center gap-1", link: "px-3" },
+  vertical: { list: "flex flex-col", link: "px-1" },
 } as const;
 
 export type NavLinksProps = {
@@ -36,8 +36,8 @@ export function NavLinks({ items, orientation = "horizontal", onNavigate }: NavL
               aria-current={active ? "page" : undefined}
               onClick={onNavigate}
               className={cn(
-                "rounded-md text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
-                "aria-[current=page]:text-foreground aria-[current=page]:font-semibold",
+                "inline-flex min-h-11 items-center rounded-md font-semibold text-foreground transition-colors hover:text-primary-hover",
+                "aria-[current=page]:underline aria-[current=page]:decoration-primary aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8",
                 classes.link,
               )}
             >
