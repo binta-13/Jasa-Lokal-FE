@@ -5,7 +5,6 @@ import type { HomeIconName } from "./home-icons";
 import type { HouseSlug } from "./house-illustrations";
 
 export type HomeCategory = { slug: HouseSlug; name: string };
-export type HomeFact = { value: string; label: string };
 export type HomeStep = { title: string; description: string };
 export type HomeValueProp = { icon: HomeIconName; title: string; description: string };
 export type HomeFaq = { question: string; answer: string };
@@ -17,14 +16,6 @@ export const categories: HomeCategory[] = [
   { slug: "elektronik", name: "Elektronik" },
   { slug: "pindahan", name: "Pindahan" },
   { slug: "taman", name: "Taman" },
-];
-
-// Fakta produk dari desain sistem (docs/kickoff.md), bukan angka pemasaran.
-export const facts: HomeFact[] = [
-  { value: "24 jam", label: "Batas provider menanggapi pesanan" },
-  { value: "1 akun", label: "Untuk memesan dan menjadi provider" },
-  { value: "4 langkah", label: "Dari cari jasa sampai beri ulasan" },
-  { value: "Midtrans", label: "Payment gateway untuk pembayaran" },
 ];
 
 export const steps: HomeStep[] = [

@@ -156,6 +156,26 @@
   --shadow-sm: var(--elevation-sm);
   --shadow-md: var(--elevation-md);
   --shadow-lg: var(--elevation-lg);
+
+  /*
+   * Animasi hero: sekali jalan dan maksimal 5 detik (WCAG 2.2.2). Pakai lewat motion-safe:.
+   * Keyframe hanya berisi `from`: posisi akhir adalah gaya dasar elemen, jadi gambar tetap
+   * terlihat di tempatnya bila animasi tidak berjalan.
+   */
+  --animate-ride: ride 4s cubic-bezier(0.16, 0.8, 0.4, 1);
+  --animate-drift: drift 5s ease-out;
+
+  @keyframes ride {
+    from {
+      transform: translateX(calc(-34vw - 100%));
+    }
+  }
+
+  @keyframes drift {
+    from {
+      transform: translateX(-1.5rem);
+    }
+  }
 }
 
 @layer base {
