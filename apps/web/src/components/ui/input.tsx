@@ -2,7 +2,13 @@ import { useId, type ComponentProps } from "react";
 
 import { cn } from "@/lib/utils/cn";
 
-import { fieldBaseClasses, fieldSizeClasses, getFieldDescription, type FieldSize } from "./field-styles";
+import {
+  fieldSizeClasses,
+  getFieldClasses,
+  getFieldDescription,
+  type FieldShape,
+  type FieldSize,
+} from "./field-styles";
 
 export type InputProps = Omit<ComponentProps<"input">, "size"> & {
   label: string;
@@ -10,6 +16,7 @@ export type InputProps = Omit<ComponentProps<"input">, "size"> & {
   /** Pesan error. Bila ada, menggantikan helperText dan menandai input aria-invalid. */
   error?: string;
   size?: FieldSize;
+  shape?: FieldShape;
 };
 
 /**
@@ -22,6 +29,7 @@ export function Input({
   helperText,
   error,
   size = "md",
+  shape,
   id,
   required,
   className,
@@ -53,7 +61,7 @@ export function Input({
         required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={cn(fieldBaseClasses, fieldSizeClasses[size])}
+        className={cn(getFieldClasses(shape), fieldSizeClasses[size])}
         {...props}
       />
       {message && (

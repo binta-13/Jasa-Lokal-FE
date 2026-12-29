@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { Button } from "./button";
+import { Button, buttonClassName } from "./button";
 
 describe("Button", () => {
   it("saat loading: nonaktif, aria-busy, label tetap terbaca, klik diabaikan", () => {
@@ -19,5 +19,13 @@ describe("Button", () => {
 
     fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("shape mengganti sudut tombol, bukan menumpuk class yang bentrok", () => {
+    // cn() tidak menyelesaikan konflik utility, jadi hanya satu class rounded-* yang boleh ada.
+    const rounded = (className: string) => className.split(" ").filter((name) => name.startsWith("rounded"));
+
+    expect(rounded(buttonClassName())).toEqual(["rounded-md"]);
+    expect(rounded(buttonClassName({ shape: "pill" }))).toEqual(["rounded-full"]);
   });
 });

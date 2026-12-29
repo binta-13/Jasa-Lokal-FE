@@ -45,6 +45,30 @@
   --inverse-foreground: #fafafa;
   --inverse-muted: #a1a1aa;
 
+  /*
+   * Warna fasad (JK-51): latar halaman publik dan warna kategori. Merah brand di atas sky
+   * hanya 4.14:1, jadi teks merah di sana memakai primary-hover (4.9:1).
+   */
+  --sun: #ffc531;
+  --sun-foreground: #0a0a0a;
+  --teal: #1f7a70;
+  --teal-foreground: #ffffff;
+  --sky: #dff0fd;
+  --sky-foreground: #0a0a0a;
+  --salmon: #f7b8a8;
+  --salmon-foreground: #0a0a0a;
+  --navy: #1d4e89;
+  --navy-foreground: #ffffff;
+  --leaf: #2f855a;
+  --leaf-foreground: #ffffff;
+  --road: #27272a; /* aspal, tanpa teks */
+
+  /* Malam: penutup beranda dan footer publik */
+  --night: #10243f;
+  --night-deep: #050d18;
+  --night-foreground: #ffffff;
+  --night-muted: #cfe3f5;
+
   /* Status */
   --success: #15803d;
   --success-foreground: #ffffff;
@@ -94,6 +118,25 @@
   --color-inverse-foreground: var(--inverse-foreground);
   --color-inverse-muted: var(--inverse-muted);
 
+  --color-sun: var(--sun);
+  --color-sun-foreground: var(--sun-foreground);
+  --color-teal: var(--teal);
+  --color-teal-foreground: var(--teal-foreground);
+  --color-sky: var(--sky);
+  --color-sky-foreground: var(--sky-foreground);
+  --color-salmon: var(--salmon);
+  --color-salmon-foreground: var(--salmon-foreground);
+  --color-navy: var(--navy);
+  --color-navy-foreground: var(--navy-foreground);
+  --color-leaf: var(--leaf);
+  --color-leaf-foreground: var(--leaf-foreground);
+  --color-road: var(--road);
+
+  --color-night: var(--night);
+  --color-night-deep: var(--night-deep);
+  --color-night-foreground: var(--night-foreground);
+  --color-night-muted: var(--night-muted);
+
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -113,6 +156,26 @@
   --shadow-sm: var(--elevation-sm);
   --shadow-md: var(--elevation-md);
   --shadow-lg: var(--elevation-lg);
+
+  /*
+   * Animasi hero: sekali jalan dan maksimal 5 detik (WCAG 2.2.2). Pakai lewat motion-safe:.
+   * Keyframe hanya berisi `from`: posisi akhir adalah gaya dasar elemen, jadi gambar tetap
+   * terlihat di tempatnya bila animasi tidak berjalan.
+   */
+  --animate-ride: ride 4s cubic-bezier(0.16, 0.8, 0.4, 1);
+  --animate-drift: drift 5s ease-out;
+
+  @keyframes ride {
+    from {
+      transform: translateX(calc(-34vw - 100%));
+    }
+  }
+
+  @keyframes drift {
+    from {
+      transform: translateX(-1.5rem);
+    }
+  }
 }
 
 @layer base {

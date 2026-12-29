@@ -1,72 +1,64 @@
-import Link from "next/link";
+import { CategoryStreet } from "./category-street";
+import { Cloud } from "./scenery";
 
-import { Button, buttonClassName } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-
-import { facts } from "./home-content";
-import { OrderIllustration } from "./order-illustration";
-
+/** Satu pemandangan berlatar langit: judul dan pencarian, lalu deretan rumah dan jalan di bawahnya. */
 export function Hero() {
   return (
-    <section aria-labelledby="hero-title" className="border-b bg-surface">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-16 pb-12 sm:px-6 lg:grid-cols-2 lg:pt-24">
-        <div className="space-y-6">
-          <p className="inline-flex items-center gap-2 rounded-full border bg-background px-3 py-1 text-sm font-medium">
-            <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
-            Marketplace jasa lokal
-          </p>
-          <h1 id="hero-title" className="text-4xl leading-tight font-bold sm:text-5xl">
-            Jasa terpercaya <span className="text-primary">di sekitar Anda</span>, dalam beberapa klik
-          </h1>
-          <p className="max-w-xl text-lg text-muted-foreground">
-            JasaKita mempertemukan Anda dengan penyedia jasa lokal, dari servis AC hingga bersih-bersih rumah. Cari,
-            pesan, bayar, dan beri ulasan di satu tempat.
-          </p>
+    <section aria-labelledby="hero-title" className="relative overflow-hidden bg-sky pt-6 text-sky-foreground md:pt-14">
+      <Cloud className="top-32 right-5 w-24 md:top-4 xl:top-10 xl:right-[6%] xl:w-48" />
+      <Cloud className="top-30 left-[5%] hidden w-38 xl:block" />
 
-          {/* Form GET biasa: tetap berfungsi tanpa JavaScript. */}
-          <form
-            action="/cari"
-            method="get"
-            role="search"
-            aria-label="Cari jasa"
-            className="flex max-w-xl flex-col gap-3 sm:flex-row sm:items-end"
+      <div className="relative mx-auto flex max-w-4xl flex-col gap-4 px-4 sm:px-6 md:items-center md:gap-6 md:text-center">
+        <h1
+          id="hero-title"
+          className="text-5xl leading-none font-extrabold tracking-tighter text-balance md:text-7xl lg:text-[5.25rem]"
+        >
+          <span className="md:block">Butuh tukang?</span> <span className="md:block">Ada di gang sebelah.</span>
+        </h1>
+        <p className="max-w-xl text-lg leading-snug text-pretty text-muted-foreground">
+          Servis AC, bersih rumah, sampai pindahan. Temukan penyedia jasa terverifikasi di kota Anda.
+        </p>
+
+        {/* Form GET biasa: tetap berfungsi tanpa JavaScript. */}
+        <form
+          action="/cari"
+          method="get"
+          role="search"
+          aria-label="Cari jasa"
+          className="flex w-full max-w-xl items-center gap-2 rounded-full bg-background p-1.5 shadow-lg has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring"
+        >
+          <label htmlFor="hero-q" className="sr-only">
+            Jasa apa yang Anda butuhkan?
+          </label>
+          <input
+            id="hero-q"
+            name="q"
+            type="search"
+            placeholder="Butuh jasa apa?"
+            className="h-12 min-w-0 flex-1 rounded-full bg-transparent pl-5 text-lg text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden"
+          />
+          <button
+            type="submit"
+            className="grid h-12 w-12 shrink-0 cursor-pointer place-items-center rounded-full bg-primary text-lg font-bold text-primary-foreground transition-colors hover:bg-primary-hover md:w-28"
           >
-            <Input
-              label="Jasa apa yang Anda butuhkan?"
-              name="q"
-              type="search"
-              placeholder="Contoh: servis AC"
-              size="lg"
-              className="flex-1"
-            />
-            <Button type="submit" size="lg">
-              Cari
-            </Button>
-          </form>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Link href="/cari" className={buttonClassName({ variant: "outline", size: "lg" })}>
-              Lihat semua jasa
-            </Link>
-            <Link href="/jadi-provider" className={buttonClassName({ variant: "ghost", size: "lg" })}>
-              Saya ingin jadi provider
-            </Link>
-          </div>
-        </div>
-
-        <OrderIllustration />
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              className="size-6 md:hidden"
+            >
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m16 16 4.5 4.5" />
+            </svg>
+            <span className="sr-only md:not-sr-only">Cari</span>
+          </button>
+        </form>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-        <dl className="grid grid-cols-2 gap-6 border-t pt-8 lg:grid-cols-4">
-          {facts.map((fact) => (
-            <div key={fact.value} className="flex flex-col-reverse gap-1">
-              <dt className="text-sm text-muted-foreground">{fact.label}</dt>
-              <dd className="text-2xl font-bold text-primary">{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      <CategoryStreet />
     </section>
   );
 }
