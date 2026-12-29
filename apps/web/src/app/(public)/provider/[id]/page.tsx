@@ -11,6 +11,7 @@ import {
   providerQueryOptions,
   type PublicProvider,
 } from "@/lib/api/provider-directory";
+import { fetchProviderReviews, providerReviewsQueryOptions } from "@/lib/api/review";
 
 type PageProps = { params: Promise<{ id: string }> };
 
@@ -67,12 +68,18 @@ export default async function ProviderPage({ params }: PageProps) {
   const { id } = await params;
   const queryClient = new QueryClient();
 
-  // Layanan gagal di server tidak memblokir halaman: query error tidak di-dehydrate, client mengambil ulang.
+  // Layanan atau ulasan gagal di server tidak memblokir halaman: query error tidak di-dehydrate, client mengambil ulang.
   const [result] = await Promise.all([
     getProvider(id),
     queryClient.prefetchQuery({
       ...providerServicesQueryOptions(id),
       queryFn: () => fetchProviderServices(id, { signal: AbortSignal.timeout(SSR_FETCH_TIMEOUT_MS) }),
+      retry: false,
+    }),
+    queryClient.prefetchInfiniteQuery({
+      ...providerReviewsQueryOptions(id),
+      queryFn: ({ pageParam }) =>
+        fetchProviderReviews(id, pageParam, { signal: AbortSignal.timeout(SSR_FETCH_TIMEOUT_MS) }),
       retry: false,
     }),
   ]);

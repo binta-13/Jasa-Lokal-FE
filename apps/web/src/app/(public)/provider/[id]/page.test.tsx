@@ -51,10 +51,27 @@ const services = [
   },
 ];
 
-function mockApi(providerResponse: (info: { request: Request }) => Response = () => ok(provider)) {
+// Seperti respons BE, termasuk id yang tidak boleh sampai ke halaman publik.
+const review = {
+  reviewId: "r-1",
+  orderId: "order-rahasia",
+  providerId: ID,
+  customerId: "customer-rahasia",
+  rating: 5,
+  comment: "Rapi dan cepat",
+  createdAt: "2026-12-24T03:00:00.000Z",
+};
+const reviewsOk = () =>
+  HttpResponse.json({ data: [review], error: null, meta: { total: 1, page: 1, pageSize: 10 } });
+
+function mockApi(
+  providerResponse: (info: { request: Request }) => Response = () => ok(provider),
+  reviewsResponse: () => Response = reviewsOk,
+) {
   server.use(
     http.get(`${API}/provider/:id`, providerResponse),
     http.get(`${API}/catalog/services`, () => HttpResponse.json({ data: services, error: null, meta: { count: 1 } })),
+    http.get(`${API}/review/reviews/provider/:id`, reviewsResponse),
   );
 }
 
@@ -105,6 +122,28 @@ describe("ProviderPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Budi Teknik" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "Cuci AC" })).toBeInTheDocument();
     expect(screen.getByText("Rp 75.000")).toBeInTheDocument();
+  });
+
+  it("merender ulasan dari server tanpa customerId dan orderId di data dehydrate maupun DOM", async () => {
+    mockApi();
+    const ui = await ProviderPage(params());
+    const dehydrated = JSON.stringify(ui.props.children.props.state);
+    expect(dehydrated).toContain("Rapi dan cepat");
+    expect(dehydrated).not.toMatch(/rahasia|customerId|orderId/);
+
+    const { container } = renderWithClient(ui);
+    expect(screen.getByText("Rapi dan cepat")).toBeInTheDocument();
+    expect(container.innerHTML).not.toContain("rahasia");
+  });
+
+  it("ulasan gagal di server: profil dan layanan tetap tampil, lalu browser mengambil ulang", async () => {
+    mockApi(undefined, () => fail(503, "UPSTREAM_UNAVAILABLE", "Gagal"));
+    const ui = await ProviderPage(params());
+    mockApi();
+    renderWithClient(ui);
+    expect(screen.getByRole("heading", { level: 1, name: "Budi Teknik" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Cuci AC" })).toBeInTheDocument();
+    expect(await screen.findByText("Rapi dan cepat")).toBeInTheDocument();
   });
 
   it("meng-encode id di URL BE", async () => {

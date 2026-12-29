@@ -7,11 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { OrderStatus } from "@/lib/api/order";
-import { useOrderReview, type Review } from "@/lib/api/review";
-import { formatDate } from "@/lib/utils/format";
+import { useOrderReview } from "@/lib/api/review";
 
+import { ReviewContent } from "./review-content";
 import { ReviewForm } from "./review-form";
-import { StarRating } from "./star-rating";
 
 // Ulasan hanya mungkin ada setelah pesanan selesai. COMPLETED ikut karena REVIEWED menyusul dari BE.
 const REVIEWABLE_STATUSES: ReadonlySet<string> = new Set<OrderStatus>(["COMPLETED", "REVIEWED"]);
@@ -71,18 +70,5 @@ export function OrderReview({ orderId, status }: { orderId: string; status: stri
         )}
       </CardContent>
     </Card>
-  );
-}
-
-/** Komentar dirender sebagai teks biasa, bukan HTML. */
-export function ReviewContent({ review }: { review: Review }) {
-  return (
-    <div className="space-y-2 text-sm">
-      <StarRating rating={review.rating} />
-      <time dateTime={review.createdAt} className="block text-muted-foreground">
-        {formatDate(review.createdAt)}
-      </time>
-      {review.comment && <p className="whitespace-pre-line break-words text-foreground">{review.comment}</p>}
-    </div>
   );
 }

@@ -12,6 +12,7 @@ import { isNotFoundError, useProvider, type PublicProvider } from "@/lib/api/pro
 import { formatRating, formatRupiah } from "@/lib/utils/format";
 
 import { ProviderDetailSkeleton } from "./provider-detail-skeleton";
+import { ProviderReviews } from "./provider-reviews";
 
 const headingClass = "text-2xl font-bold text-foreground sm:text-3xl";
 
@@ -48,6 +49,7 @@ export function ProviderDetail({ id }: { id: string }) {
       )}
       {/* id dari URL, sama dengan key prefetch di server. */}
       <ProviderServices providerId={id} />
+      <ProviderReviews providerId={id} />
     </article>
   );
 }

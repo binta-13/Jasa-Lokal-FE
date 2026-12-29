@@ -2,13 +2,14 @@
 //
 // Kontrak review-service BE lewat gateway (/api/v1/review/reviews). Status pesanan (REVIEWED) dan
 // rating provider diperbarui BE lewat message broker, jadi menyusul setelah ulasan tersimpan.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { infiniteQueryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { ApiError, apiGet, apiRequest } from "./client";
 import { queryKeys } from "./query-keys";
 
-// Sengaja longgar: hanya field yang dipakai FE.
+// Sengaja longgar: hanya field yang dipakai FE. customerId dan orderId dari BE dibuang saat parse,
+// jadi tidak masuk cache maupun HTML hasil SSR halaman publik.
 const reviewSchema = z.object({
   reviewId: z.string(),
   rating: z.number(),
@@ -76,6 +77,7 @@ export function useCreateReview() {
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData<Review | null>(queryKey, review);
       refreshOrder(orderId);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.review.providers });
     },
     onError: (error, { orderId }) => {
       // Ulasan (mungkin) sudah ada, jadi status pesanan di layar bisa sudah usang.
@@ -84,4 +86,49 @@ export function useCreateReview() {
       }
     },
   });
+}
+
+export const PROVIDER_REVIEWS_PAGE_SIZE = 10;
+
+const providerReviewsResponseSchema = z.object({
+  data: z.array(reviewSchema),
+  error: z.null(),
+  meta: z.object({
+    total: z.number().int().nonnegative(),
+    page: z.number().int().positive(),
+    pageSize: z.number().int().positive(),
+  }),
+});
+
+export type ProviderReviewsPage = { items: Review[]; total: number; page: number; pageSize: number };
+
+/** Satu halaman ulasan publik provider, terbaru dulu. */
+export async function fetchProviderReviews(
+  providerId: string,
+  page: number,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<ProviderReviewsPage> {
+  const path = `/api/v1/review/reviews/provider/${encodeURIComponent(providerId)}`;
+  const { data, meta } = await apiGet(path, providerReviewsResponseSchema, {
+    query: new URLSearchParams({ page: String(page), pageSize: String(PROVIDER_REVIEWS_PAGE_SIZE) }),
+    signal,
+  });
+  return { items: data, ...meta };
+}
+
+/** Dipakai `prefetchInfiniteQuery` di server (SSR) dan `useInfiniteQuery` di client dengan key yang sama. */
+export function providerReviewsQueryOptions(providerId: string) {
+  return infiniteQueryOptions({
+    queryKey: queryKeys.review.provider(providerId),
+    queryFn: ({ pageParam, signal }) => fetchProviderReviews(providerId, pageParam, { signal }),
+    initialPageParam: 1,
+    // Halaman kosong menghentikan paginasi walau `total` belum tercapai.
+    getNextPageParam: ({ items, total, page, pageSize }) =>
+      items.length > 0 && page * pageSize < total ? page + 1 : undefined,
+    retry: 1,
+  });
+}
+
+export function useProviderReviews(providerId: string) {
+  return useInfiniteQuery(providerReviewsQueryOptions(providerId));
 }

@@ -30,6 +30,9 @@ export const queryKeys = {
   },
   review: {
     order: (orderId: string) => ["review", "order", orderId] as const,
+    /** Prefix daftar ulasan semua provider, untuk invalidasi. */
+    providers: ["review", "provider"] as const,
+    provider: (providerId: string) => ["review", "provider", providerId] as const,
   },
   search: {
     all: ["search"] as const,
