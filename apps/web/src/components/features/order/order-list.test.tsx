@@ -93,6 +93,19 @@ describe("OrderList", () => {
     expect(listStatus()).toHaveTextContent("45 pesanan, halaman 2 dari 3");
   });
 
+  it.each([
+    ["customer", "/dashboard/pesanan/o-1"],
+    ["provider", "/dashboard/pesanan-masuk/o-1"],
+  ] as const)("%s: kartu menautkan ke detail dengan nama yang memuat judul layanan", async (as, href) => {
+    mockOrders([order(1)]);
+    renderWithClient(<OrderList as={as} page={1} />);
+    const link = await screen.findByRole("link", {
+      name: "Lihat detail pesanan Layanan 1, Rabu, 23 Desember 2026 pukul 10.00 WIB",
+    });
+    expect(link).toHaveTextContent("Lihat detail");
+    expect(link).toHaveAttribute("href", href);
+  });
+
   it("menonaktifkan Berikutnya di halaman terakhir", async () => {
     mockOrders([order(1)], 21);
     renderWithClient(<OrderList as="customer" page={2} />);

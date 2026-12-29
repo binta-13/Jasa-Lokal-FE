@@ -15,26 +15,19 @@ import { formatDateTime, formatRupiah } from "@/lib/utils/format";
 
 import { OrderCardActions } from "./order-card-actions";
 import { OrderStatusBadge } from "./order-status-badge";
-
-const VIEWS: Record<OrderRole, { title: string; description: string; path: string }> = {
-  customer: { title: "Pesanan Saya", description: "Pesanan yang Anda buat ke provider.", path: "/dashboard/pesanan" },
-  provider: {
-    title: "Pesanan Masuk",
-    description: "Pesanan dari customer untuk layanan Anda.",
-    path: "/dashboard/pesanan-masuk",
-  },
-};
+import { ORDER_VIEWS, orderDetailHref } from "./order-views";
 
 const REFRESHING = "Memuat ulang pesanan…";
 const REFRESH_FAILED = "Gagal memuat data terbaru.";
 
-const hrefFor = (as: OrderRole, page: number) => (page > 1 ? `${VIEWS[as].path}?page=${page}` : VIEWS[as].path);
+const hrefFor = (as: OrderRole, page: number) =>
+  page > 1 ? `${ORDER_VIEWS[as].path}?page=${page}` : ORDER_VIEWS[as].path;
 const totalPagesOf = ({ total, pageSize }: OrdersPage) => Math.ceil(total / pageSize);
 
 /** Daftar pesanan beserta aksinya. `page` dari URL, diparse di server page. */
 export function OrderList({ as, page }: { as: OrderRole; page: number }) {
   const orders = useOrders(as, page);
-  const { title, description } = VIEWS[as];
+  const { title, description } = ORDER_VIEWS[as];
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousPageRef = useRef(page);
 
@@ -203,6 +196,13 @@ function OrderCard({ order, as }: { order: Order; as: OrderRole }) {
             </div>
           ))}
         </dl>
+        <Link
+          href={orderDetailHref(as, order.orderId)}
+          aria-label={`Lihat detail pesanan ${order.serviceTitle}, ${formatDateTime(order.scheduledAt)}`}
+          className="mt-4 inline-block text-sm font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Lihat detail
+        </Link>
       </CardContent>
       <OrderCardActions order={order} as={as} titleRef={titleRef} />
     </Card>
