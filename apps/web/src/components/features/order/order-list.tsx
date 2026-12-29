@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 
 import { CardsSkeleton } from "@/components/features/dashboard/query-state";
-import { buttonClassName } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -24,6 +24,9 @@ const VIEWS: Record<OrderRole, { title: string; description: string; path: strin
   },
 };
 
+const REFRESHING = "Memuat ulang pesanan…";
+const REFRESH_FAILED = "Gagal memuat data terbaru.";
+
 const hrefFor = (as: OrderRole, page: number) => (page > 1 ? `${VIEWS[as].path}?page=${page}` : VIEWS[as].path);
 const totalPagesOf = ({ total, pageSize }: OrdersPage) => Math.ceil(total / pageSize);
 
@@ -42,6 +45,15 @@ export function OrderList({ as, page }: { as: OrderRole; page: number }) {
     headingRef.current?.focus();
   }, [page]);
 
+  const retryRefresh = async (event: MouseEvent<HTMLButtonElement>) => {
+    if (orders.isFetching) return;
+    const button = event.currentTarget;
+    const { isSuccess } = await orders.refetch();
+    // Tombol hilang setelah berhasil. Fokus tidak direbut bila pengguna sudah pindah ke elemen lain.
+    const focused = document.activeElement;
+    if (isSuccess && (focused === button || focused === document.body)) headingRef.current?.focus();
+  };
+
   return (
     <div className="space-y-6">
       <div className="space-y-1">
@@ -54,6 +66,15 @@ export function OrderList({ as, page }: { as: OrderRole; page: number }) {
       <p role="status" className="sr-only">
         {statusText(page, orders)}
       </p>
+      {/* Data lama tetap tampil. Bukan region live: pengumumannya lewat status di atas. */}
+      {orders.isError && orders.data && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-muted-foreground">{orders.isFetching ? REFRESHING : REFRESH_FAILED}</p>
+          <Button variant="outline" size="sm" onClick={(event) => void retryRefresh(event)}>
+            Coba lagi
+          </Button>
+        </div>
+      )}
       <Results as={as} page={page} query={orders} />
     </div>
   );
@@ -62,16 +83,23 @@ export function OrderList({ as, page }: { as: OrderRole; page: number }) {
 function statusText(page: number, query: ReturnType<typeof useOrders>): string {
   if (query.isPending) return "Memuat pesanan…";
   // ErrorState sudah ber-role alert.
-  if (query.isError) return "";
-  const { items, total } = query.data;
+  if (!query.data) return "";
+  // Teks berganti selama mencoba lagi agar kegagalan berikutnya diumumkan lagi.
+  if (query.isError) return query.isFetching ? REFRESHING : `${REFRESH_FAILED} ${summaryText(page, query.data)}`;
+  return summaryText(page, query.data);
+}
+
+function summaryText(page: number, data: OrdersPage): string {
+  const { items, total } = data;
   if (items.length === 0) return total > 0 ? "Halaman tidak ditemukan" : "Belum ada pesanan";
-  const totalPages = totalPagesOf(query.data);
+  const totalPages = totalPagesOf(data);
   return `${total} pesanan${totalPages > 1 ? `, halaman ${page} dari ${totalPages}` : ""}`;
 }
 
 function Results({ as, page, query }: { as: OrderRole; page: number; query: ReturnType<typeof useOrders> }) {
   if (query.isPending) return <CardsSkeleton count={4} />;
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  // Hanya bila belum ada data: muat ulang di latar yang gagal tidak menghapus daftar.
+  if (!query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
 
   const { items, total } = query.data;
   const totalPages = totalPagesOf(query.data);

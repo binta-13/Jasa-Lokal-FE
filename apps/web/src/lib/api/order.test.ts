@@ -2,7 +2,7 @@ import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react
 import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { createElement, type ReactNode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { server } from "@/mocks/server";
 
@@ -11,13 +11,14 @@ import {
   fetchOrders,
   ORDER_STATUSES,
   orderStatusLabel,
+  TRANSITION_TIMEOUT_MS,
   transitionOrder,
   useOrders,
   useTransitionOrder,
   type OrdersPage,
 } from "./order";
 import { queryKeys } from "./query-keys";
-import { setSession } from "./token-store";
+import { getAccessToken, setSession } from "./token-store";
 
 const URL_ORDERS = "http://api.test/api/v1/order/orders";
 
@@ -243,6 +244,88 @@ describe("useTransitionOrder", () => {
 
     expect(requests).toBe(1);
     expect(invalidated()).toEqual([false, false, false]);
+  });
+});
+
+describe("batas waktu transisi", () => {
+  beforeEach(() => void vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
+  afterEach(() => void vi.useRealTimers());
+
+  /** Promise yang diselesaikan dari tes, untuk menahan respons BE. */
+  function hold() {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    return { held, release: () => release() };
+  }
+
+  it("server menggantung: gagal TIMEOUT tepat di batas waktu dan daftar di-invalidasi", async () => {
+    const { held, release } = hold();
+    const received = hold();
+    server.use(
+      http.post(URL_TRANSITION, async () => {
+        received.release();
+        await held;
+        return updated("CANCELLED");
+      }),
+    );
+    const queryClient = new QueryClient();
+    const key = queryKeys.order.list("customer", 1);
+    queryClient.setQueryData<OrdersPage>(key, { items: [createdOrder], total: 1, page: 1, pageSize: 20 });
+    const { result } = renderHook(() => useTransitionOrder(), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client: queryClient }, children),
+    });
+    const settled = vi.fn();
+    const outcome = result.current.mutateAsync({ orderId: ORDER_ID, event: "CANCEL" }).catch(settled);
+    await received.held;
+
+    await vi.advanceTimersByTimeAsync(TRANSITION_TIMEOUT_MS - 1);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await outcome;
+
+    expect(settled).toHaveBeenCalledWith(expect.objectContaining({ code: "TIMEOUT", status: null }));
+    expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    release();
+  });
+
+  it("refresh token menggantung: gagal TIMEOUT dan transisi tidak terkirim belakangan", async () => {
+    setSession({ accessToken: "access-1", refreshToken: "refresh-1-aaaaaaaaaaaaaaaaaaaa" });
+    const { held, release } = hold();
+    const refreshing = hold();
+    let transitions = 0;
+    server.use(
+      http.post(URL_TRANSITION, () => {
+        transitions += 1;
+        return failed(401, "UNAUTHENTICATED");
+      }),
+      http.post("http://api.test/api/v1/auth/refresh", async () => {
+        refreshing.release();
+        await held;
+        return HttpResponse.json({ data: { accessToken: "access-2", refreshToken: "refresh-2-aaaaaaaaaaaaaaaaaaaa" } });
+      }),
+    );
+    const outcome = expect(transitionOrder({ orderId: ORDER_ID, event: "CANCEL" })).rejects.toMatchObject({
+      code: "TIMEOUT",
+    });
+    await refreshing.held;
+    await vi.advanceTimersByTimeAsync(TRANSITION_TIMEOUT_MS);
+    await outcome;
+
+    release();
+    // Refresh selesai setelah batas waktu; sesi baru tersimpan, tetapi transisi tidak diulang.
+    vi.useRealTimers();
+    await waitFor(() => expect(getAccessToken()).toBe("access-2"));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(transitions).toBe(1);
+  });
+
+  it("respons sebelum batas waktu: sukses dan timer dibersihkan", async () => {
+    server.use(http.post(URL_TRANSITION, () => updated("CANCELLED")));
+    const clear = vi.spyOn(globalThis, "clearTimeout");
+    await expect(transitionOrder({ orderId: ORDER_ID, event: "CANCEL" })).resolves.toMatchObject({ status: "CANCELLED" });
+    expect(clear).toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
