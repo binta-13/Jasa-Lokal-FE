@@ -51,9 +51,12 @@ export function DashboardOverview() {
             <CardTitle as="h2" id="pesanan-title">
               Pesanan
             </CardTitle>
-            <CardDescription>Riwayat dan status pesanan akan tampil di sini setelah fitur order tersedia.</CardDescription>
+            <CardDescription>Lihat status dan riwayat pesanan Anda.</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-wrap gap-2">
+            <Link href="/dashboard/pesanan" className={buttonClassName({ size: "sm" })}>
+              Lihat pesanan
+            </Link>
             <Link href="/cari" className={buttonClassName({ variant: "outline", size: "sm" })}>
               Cari jasa
             </Link>

@@ -62,6 +62,33 @@ describe("Modal", () => {
     expect(within(dialog).getByRole("alert")).toHaveTextContent("Gagal menyimpan layanan. Server sibuk.");
   });
 
+  it("dismissible=false mengunci Esc, tombol tutup, backdrop, dan tutup paksa oleh browser", () => {
+    const onClose = vi.fn();
+    const modal = (dismissible: boolean) => (
+      <Modal open onClose={onClose} title="Memproses" dismissible={dismissible}>
+        Isi
+      </Modal>
+    );
+    const { rerender } = render(modal(false));
+    const dialog = screen.getByRole<HTMLDialogElement>("dialog", { name: "Memproses" });
+    const tryToClose = () => {
+      fireEvent(dialog, new Event("cancel", { cancelable: true }));
+      fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
+      fireEvent.pointerDown(dialog);
+      fireEvent.click(dialog);
+    };
+
+    tryToClose();
+    // Chrome bisa menutup dialog tanpa event cancel saat Esc ditekan berulang.
+    dialog.close();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(dialog).toHaveAttribute("open");
+
+    rerender(modal(true));
+    tryToClose();
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
   it("mengembalikan fokus ke pemicu saat ditutup", () => {
     render(<RemovableTrigger withFallback={false} />);
     const trigger = screen.getByRole("button", { name: "Hapus" });

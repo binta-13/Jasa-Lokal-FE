@@ -68,7 +68,7 @@ const pairs: [string, string, number][] = [
   ["ring", "surface", 3],
   ["ring", "inverse", 3],
   ["primary", "inverse", 3], // garis bawah hover link CTA
-  ["success-foreground", "success", 3], // ikon di ilustrasi
+  ["success-foreground", "success", 4.5], // teks badge status pesanan, juga ikon di ilustrasi
   ["success", "background", 3], // garis kiri toast
   ["warning", "background", 3],
 ];
