@@ -99,6 +99,10 @@ describe("DashboardOverview", () => {
 
     expect(await screen.findByRole("heading", { name: "Halo, Budi Santoso" })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Jadi provider" })).toHaveAttribute("href", "/dashboard/profil");
+    const orders = within(screen.getByRole("region", { name: "Pesanan" }));
+    expect(orders.getByText("Lihat status dan riwayat pesanan Anda.")).toBeInTheDocument();
+    expect(orders.getByRole("link", { name: "Lihat pesanan" })).toHaveAttribute("href", "/dashboard/pesanan");
+    expect(orders.getByRole("link", { name: "Cari jasa" })).toHaveAttribute("href", "/cari");
   });
 
   it("menampilkan status dan jumlah layanan provider", async () => {

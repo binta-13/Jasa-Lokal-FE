@@ -9,9 +9,8 @@ import { orderStatusLabel, type CreatedOrder } from "@/lib/api/order";
 import { formatDateTime, formatRupiah } from "@/lib/utils/format";
 
 /**
- * Layar setelah order dibuat (201). Sengaja netral: alur berikutnya (bayar dulu menurut BE, atau
- * provider menerima dulu menurut kickoff) menunggu keputusan TL. Ganti di komponen ini saja,
- * mis. redirect ke halaman pembayaran (JK-35). Tautan ke daftar pesanan menunggu JK-29.
+ * Layar setelah order dibuat (201). Langkah berikutnya adalah pembayaran (JK-35); saat halamannya
+ * tersedia, cukup ubah komponen ini, mis. redirect ke sana.
  */
 export function OrderCreated({ order }: { order: CreatedOrder }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -57,7 +56,10 @@ export function OrderCreated({ order }: { order: CreatedOrder }) {
         </CardContent>
       </Card>
       <div className="flex flex-wrap gap-3">
-        <Link href="/dashboard" className={buttonClassName()}>
+        <Link href="/dashboard/pesanan" className={buttonClassName()}>
+          Lihat pesanan saya
+        </Link>
+        <Link href="/dashboard" className={buttonClassName({ variant: "outline" })}>
           Ke dashboard
         </Link>
         <Link href="/cari" className={buttonClassName({ variant: "outline" })}>
