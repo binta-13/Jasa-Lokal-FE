@@ -16,9 +16,15 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Bila proxy aktif, browser memakai path relatif (`/api/v1/...`) yang diteruskan ke BE oleh
+ * rewrite di `next.config.ts`, sehingga cookie sesi menjadi milik domain web. Server (SSR)
+ * selalu memanggil BE langsung.
+ */
 export function getApiBaseUrl(): string {
   const url = process.env.NEXT_PUBLIC_API_URL;
   if (!url) throw new ApiError("CONFIG_MISSING", "Alamat API belum dikonfigurasi.", null);
+  if (process.env.NEXT_PUBLIC_API_PROXY === "enabled" && typeof window !== "undefined") return "";
   return url.replace(/\/+$/, "");
 }
 
