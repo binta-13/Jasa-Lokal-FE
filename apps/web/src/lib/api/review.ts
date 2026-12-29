@@ -2,10 +2,10 @@
 //
 // Kontrak review-service BE lewat gateway (/api/v1/review/reviews). Status pesanan (REVIEWED) dan
 // rating provider diperbarui BE lewat message broker, jadi menyusul setelah ulasan tersimpan.
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { ApiError, apiGet } from "./client";
+import { ApiError, apiGet, apiRequest } from "./client";
 import { queryKeys } from "./query-keys";
 
 // Sengaja longgar: hanya field yang dipakai FE.
@@ -41,5 +41,47 @@ export function useOrderReview(orderId: string, { enabled }: { enabled: boolean 
     // Ulasan bisa dibuat dari tab atau perangkat lain.
     staleTime: 0,
     retry: 1,
+  });
+}
+
+export type CreateReviewInput = {
+  orderId: string;
+  /** Bilangan bulat 1-5. */
+  rating: number;
+  /** Tidak dikirim bila kosong. */
+  comment?: string;
+};
+
+export async function createReview(input: CreateReviewInput): Promise<Review> {
+  const response = await apiRequest("/api/v1/review/reviews", reviewResponseSchema, { method: "POST", body: input });
+  return response.data;
+}
+
+export function useCreateReview() {
+  const queryClient = useQueryClient();
+  // Sengaja tidak ditunggu: ulasan sudah tersimpan walau muat ulang pesanan lambat atau gagal.
+  const refreshOrder = (orderId: string) => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.order.detail(orderId) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.order.lists });
+  };
+
+  return useMutation({
+    mutationFn: createReview,
+    retry: false,
+    // Default "online" menahan mutasi saat offline lalu mengirimnya sendiri ketika online lagi.
+    networkMode: "always",
+    onSuccess: async (review, { orderId }) => {
+      const queryKey = queryKeys.review.order(orderId);
+      // GET yang masih berjalan bisa menjawab 404 lama dan menimpa ulasan yang baru dibuat.
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<Review | null>(queryKey, review);
+      refreshOrder(orderId);
+    },
+    onError: (error, { orderId }) => {
+      // Ulasan (mungkin) sudah ada, jadi status pesanan di layar bisa sudah usang.
+      if (error instanceof ApiError && (error.code === "REVIEW_EXISTS" || error.code === "INVALID_RESPONSE")) {
+        refreshOrder(orderId);
+      }
+    },
   });
 }
