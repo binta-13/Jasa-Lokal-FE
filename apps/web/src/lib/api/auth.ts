@@ -1,16 +1,12 @@
 // SEMENTARA, pindahkan ke packages/contracts setelah JK-04.
 //
-// Kontrak auth BE (Jasa-Lokal-BE, auth-service lewat gateway): tanpa cookie. Login, register,
-// dan refresh mengembalikan `user` beserta `accessToken` (berlaku `expiresIn` detik) dan
-// `refreshToken` (dirotasi, sekali pakai) di body. Endpoint terproteksi memakai header
-// `Authorization: Bearer`. Token disimpan lewat token-store.ts dan tidak pernah dikembalikan
-// ke komponen atau query cache.
+// Kontrak auth BE (auth-service lewat gateway, JK-15e): login, register, dan refresh memasang
+// cookie httpOnly; body hanya berisi `user` dan `expiresIn`. FE tidak pernah memegang token.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { ApiError, apiRequest, refreshSession, sessionTokensSchema } from "./client";
+import { apiRequest, withAuthLock } from "./client";
 import { queryKeys } from "./query-keys";
-import { clearSession, getRefreshToken, setSession } from "./token-store";
 
 // BE saat ini hanya mengirim USER | ADMIN. PROVIDER belum diputuskan (lihat JK-15d); mode
 // provider di FE ditentukan dari GET /provider/me, bukan dari peran ini.
@@ -26,7 +22,7 @@ export const authUserSchema = z.object({
 export type AuthUser = z.infer<typeof authUserSchema>;
 
 const authResponseSchema = z.object({
-  data: sessionTokensSchema.extend({ user: authUserSchema, expiresIn: z.number().int().positive() }),
+  data: z.object({ user: authUserSchema, expiresIn: z.number().int().positive() }),
   error: z.null(),
   meta: z.object({}),
 });
@@ -34,10 +30,11 @@ const authResponseSchema = z.object({
 export type LoginInput = { email: string; password: string };
 export type RegisterInput = { name: string; email: string; phone: string; password: string };
 
-/** Simpan token dari respons login/register; yang dikembalikan hanya `user`. */
+/** Cookie sesi dipasang BE; yang dikembalikan hanya `user`. */
 async function startSession(path: string, input: LoginInput | RegisterInput): Promise<AuthUser> {
-  const { data } = await apiRequest(path, authResponseSchema, { method: "POST", body: input });
-  setSession({ accessToken: data.accessToken, refreshToken: data.refreshToken });
+  const { data } = await withAuthLock((signal) =>
+    apiRequest(path, authResponseSchema, { method: "POST", body: input, signal }),
+  );
   return data.user;
 }
 
@@ -89,39 +86,20 @@ export function useMe() {
 }
 
 /**
- * Cabut refresh token perangkat ini saja (dengan body `{ refreshToken }`; tanpa body BE
- * mencabut semua sesi user). Dibaca saat dipanggil agar memakai token hasil rotasi terbaru.
+ * Cabut sesi perangkat ini. Menunggu refresh yang sedang berjalan agar BE mencabut token hasil
+ * rotasi terakhir. Bila gagal, cookie httpOnly tetap ada dan JS tidak bisa menghapusnya, jadi
+ * error harus ditampilkan ke pengguna.
  */
-function postLogout(refreshToken: string): Promise<void> {
-  return apiRequest("/api/v1/auth/logout", z.undefined(), { method: "POST", body: { refreshToken } });
-}
-
-/** Token lokal selalu dibersihkan, walau request ke BE gagal (401, 5xx, jaringan putus). */
-export async function logout(): Promise<void> {
-  try {
-    const refreshToken = getRefreshToken();
-    // Tidak ada sesi lokal yang bisa dicabut.
-    if (!refreshToken) return;
-    try {
-      await postLogout(refreshToken);
-    } catch (error) {
-      // Access token kedaluwarsa atau belum ada (setelah reload): refresh sekali lalu ulangi.
-      if (!(error instanceof ApiError && error.status === 401)) throw error;
-      await refreshSession();
-      const rotated = getRefreshToken();
-      if (rotated) await postLogout(rotated);
-    }
-  } finally {
-    clearSession();
-  }
+export function logout(): Promise<void> {
+  return withAuthLock((signal) => apiRequest("/api/v1/auth/logout", z.undefined(), { method: "POST", signal }));
 }
 
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: logout,
-    // Sesi lokal sudah dibersihkan (berhasil maupun gagal); cache sesi lama ikut dibuang.
-    onSettled: () => queryClient.clear(),
+    // Hanya bila berhasil: saat gagal, cookie masih ada dan pengguna masih login.
+    onSuccess: () => queryClient.clear(),
   });
 }
 

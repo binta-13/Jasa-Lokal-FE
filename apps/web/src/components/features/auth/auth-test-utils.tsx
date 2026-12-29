@@ -8,7 +8,6 @@ import { server } from "@/mocks/server";
 
 export const API = "http://api.test";
 export const testUser = { id: "u-1", name: "Budi Santoso", email: "budi@contoh.id", role: "USER", avatarUrl: null };
-export const testTokens = { accessToken: "access-1", refreshToken: "refresh-1-aaaaaaaaaaaaaaaaaaaa" };
 
 export function renderWithProviders(ui: ReactElement) {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -32,7 +31,7 @@ export function mockAuthEndpoint(path: "login" | "register", respond: () => Resp
 }
 
 export const authOk = (status = 200) =>
-  HttpResponse.json({ data: { user: testUser, ...testTokens, expiresIn: 900 }, error: null, meta: {} }, { status });
+  HttpResponse.json({ data: { user: testUser, expiresIn: 900 }, error: null, meta: {} }, { status });
 
 export const authError = (status: number, code: string, message: string) =>
   HttpResponse.json({ data: null, error: { code, message }, meta: {} }, { status });

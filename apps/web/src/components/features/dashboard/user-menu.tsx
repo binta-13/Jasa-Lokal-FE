@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useNotify } from "@/components/ui/use-notify";
 import { useLogout, useMe } from "@/lib/api/auth";
 
 /** Nama user dan tombol Keluar di header dasbor. Data dari cache GET /auth/me. */
@@ -11,11 +12,16 @@ export function UserMenu() {
   const me = useMe();
   const logoutMutation = useLogout();
   const router = useRouter();
+  const notify = useNotify();
 
   const onLogout = async () => {
-    // Token lokal dan cache selalu dibersihkan walau BE gagal (lihat logout()), jadi tetap
-    // ke /login tanpa pesan error.
-    await logoutMutation.mutateAsync().catch(() => undefined);
+    try {
+      await logoutMutation.mutateAsync();
+    } catch (error) {
+      // Cookie sesi masih ada, jadi pengguna belum keluar: tetap di halaman agar bisa mengulang.
+      notify.error("Gagal keluar. Anda masih masuk.", error);
+      return;
+    }
     router.replace("/login");
   };
 

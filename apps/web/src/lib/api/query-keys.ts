@@ -20,12 +20,19 @@ export const queryKeys = {
     /** Prefix semua daftar pesanan (tiap `as` dan `page`), untuk invalidasi. */
     lists: ["order", "list"] as const,
     list: (as: OrderRole, page: number) => ["order", "list", { as, page }] as const,
+    detail: (id: string) => ["order", "detail", id] as const,
   },
   provider: {
     me: ["provider", "me"] as const,
     list: (filters: ProviderFilters) => ["provider", "list", filters] as const,
     detail: (id: string) => ["provider", "detail", id] as const,
     categories: ["provider", "categories"] as const,
+  },
+  review: {
+    order: (orderId: string) => ["review", "order", orderId] as const,
+    /** Prefix daftar ulasan semua provider, untuk invalidasi. */
+    providers: ["review", "provider"] as const,
+    provider: (providerId: string) => ["review", "provider", providerId] as const,
   },
   search: {
     all: ["search"] as const,

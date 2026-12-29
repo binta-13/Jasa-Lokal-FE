@@ -321,6 +321,7 @@ describe("OrderPage", () => {
   it("401 saat kirim ditangani client (redirect) tanpa toast", async () => {
     await renderForm();
     mockCreateOrder(errorBody(401, "UNAUTHENTICATED"));
+    server.use(http.post(`${API}/auth/refresh`, () => fail(401, "INVALID_REFRESH_TOKEN", "Refresh token tidak valid")));
     fill();
     fireEvent.click(submitButton());
 
@@ -355,7 +356,10 @@ describe("OrderPage", () => {
     server.events.on("request:start", ({ request }) => {
       paths.push(new URL(request.url).pathname);
     });
-    server.use(http.get(`${API}/auth/me`, () => fail(401, "UNAUTHENTICATED", "Token tidak valid")));
+    server.use(
+      http.get(`${API}/auth/me`, () => fail(401, "UNAUTHENTICATED", "Token tidak valid")),
+      http.post(`${API}/auth/refresh`, () => fail(401, "INVALID_REFRESH_TOKEN", "Refresh token tidak valid")),
+    );
     mockCatalog();
     mockCreateOrder();
 
@@ -364,7 +368,7 @@ describe("OrderPage", () => {
       expect(await screen.findByText(/Sesi berakhir/)).toBeInTheDocument();
       expect(redirectToLogin).toHaveBeenCalled();
       expect(screen.queryByRole("button", { name: "Kirim pesanan" })).not.toBeInTheDocument();
-      expect(paths).toEqual(["/api/v1/auth/me"]);
+      expect(paths).toEqual(["/api/v1/auth/me", "/api/v1/auth/refresh"]);
     } finally {
       server.events.removeAllListeners();
     }

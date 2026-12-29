@@ -26,6 +26,19 @@ export function formatDateTime(iso: string, timeZone?: string): string {
     .replace(/\s/g, " ");
 }
 
+const dateFormat = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Asia/Jakarta",
+});
+
+/** "2026-12-23T03:00:00Z" -> "23 Desember 2026". Selalu WIB agar hasil SSR dan browser sama. */
+export function formatDate(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : dateFormat.format(date);
+}
+
 const ratingFormat = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** 4.55 -> "4,6". Dibulatkan dulu karena 4.55 tersimpan sebagai 4.5499… (toFixed memberi 4.5). */

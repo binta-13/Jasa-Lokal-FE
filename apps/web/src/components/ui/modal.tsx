@@ -103,10 +103,12 @@ export function Modal({
       // Bila itu terjadi saat prop open masih true, sinkronkan lewat onClose, atau buka lagi
       // bila modal sedang dikunci.
       onClose={(event) => {
-        if (!open) return;
         const dialog = event.currentTarget;
+        // Event `close` datang asinkron. Bila dialog sudah terbuka lagi (Strict Mode menjalankan
+        // effect dua kali: buka, tutup, buka), event ini basi dan tidak boleh menutup modal.
+        if (!open || dialog.open) return;
         if (dismissible) onClose();
-        else if (dialog.isConnected && !dialog.open) dialog.showModal();
+        else if (dialog.isConnected) dialog.showModal();
       }}
       // Dialog memenuhi layar; klik yang targetnya dialog itu sendiri berarti di luar panel.
       // pointerdown juga dicek agar drag-select dari dalam panel tidak menutup modal.

@@ -103,6 +103,39 @@ export function useOrders(as: OrderRole, page: number) {
   });
 }
 
+// Detail pesanan: GET /api/v1/order/orders/:id. BE tidak memvalidasi format id, jadi id divalidasi
+// dulu tanpa memanggil BE. z.guid() sengaja longgar, lihat isServiceId di catalog.ts.
+const orderIdSchema = z.guid();
+export const isOrderId = (id: string): boolean => orderIdSchema.safeParse(id).success;
+
+const orderDetailSchema = createdOrderSchema.extend({ customerId: z.string() });
+export type OrderDetail = z.infer<typeof orderDetailSchema>;
+
+const orderDetailResponseSchema = z.object({ data: orderDetailSchema, error: z.null(), meta: z.object({}) });
+
+/** Id tidak valid diperlakukan sama dengan 404 dari BE. */
+export async function fetchOrder(id: string, { signal }: { signal?: AbortSignal } = {}): Promise<OrderDetail> {
+  if (!isOrderId(id)) throw new ApiError("ORDER_NOT_FOUND", "Pesanan tidak ditemukan.", 404);
+  const response = await apiGet(`/api/v1/order/orders/${encodeURIComponent(id)}`, orderDetailResponseSchema, {
+    signal,
+  });
+  return response.data;
+}
+
+/** Pesanan tidak ada (404) atau bukan milik user (403). Keduanya final dan tampil sama di UI. */
+export const isOrderUnavailableError = (error: unknown): boolean =>
+  error instanceof ApiError && (error.status === 403 || error.status === 404);
+
+export function useOrder(id: string) {
+  return useQuery({
+    queryKey: queryKeys.order.detail(id),
+    queryFn: ({ signal }) => fetchOrder(id, { signal }),
+    // Status bisa diubah pihak lain.
+    staleTime: 0,
+    retry: (failureCount, error) => !isOrderUnavailableError(error) && failureCount < 1,
+  });
+}
+
 export type TransitionOrderInput = { orderId: string; event: OrderAction };
 
 /** Dialog konfirmasi terkunci selama transisi berjalan, jadi server yang menggantung harus dibatasi. */

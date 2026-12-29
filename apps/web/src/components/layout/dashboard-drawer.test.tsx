@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import Link from "next/link";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DashboardDrawer } from "./dashboard-drawer";
@@ -9,9 +10,9 @@ vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname }));
 // jsdom tidak mendukung navigasi dokumen; cegah default agar tidak ada noise.
 function TestLink() {
   return (
-    <a href="/dashboard/pesanan" onClick={(event) => event.preventDefault()}>
+    <Link href="/dashboard/pesanan" onClick={(event) => event.preventDefault()}>
       Pesanan Saya
-    </a>
+    </Link>
   );
 }
 
