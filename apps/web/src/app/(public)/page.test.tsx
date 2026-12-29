@@ -16,10 +16,10 @@ describe("HomePage", () => {
     expect(within(search).getByLabelText("Jasa apa yang Anda butuhkan?")).toHaveAttribute("name", "q");
 
     for (const name of [
-      "Dari cari sampai selesai, semuanya jelas",
-      "Dibuat agar Anda tenang memesan jasa",
-      "Pertanyaan yang sering diajukan",
-      "Siap menemukan jasa yang Anda butuhkan?",
+      "Dari cari sampai beres, empat perhentian saja.",
+      "Pesan jasa tanpa waswas.",
+      "Sering ditanya tetangga",
+      "Punya keahlian? Buka lapak di sini.",
     ]) {
       expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
     }
@@ -45,6 +45,26 @@ describe("HomePage", () => {
       expect(link).toHaveAccessibleName(link.textContent ?? "");
       expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     }
+  });
+
+  it("menjelaskan alur bayar dulu, baru provider menerima, tanpa klaim yang belum ada di BE", () => {
+    const { container } = render(<HomePage />);
+
+    const steps = within(screen.getByRole("region", { name: /empat perhentian/ })).getAllByRole("heading", { level: 3 });
+    expect(steps.map((step) => step.textContent)).toEqual([
+      "Cari jasa",
+      "Pesan dan bayar",
+      "Provider datang",
+      "Selesai, beri ulasan",
+    ]);
+
+    const questions = [...container.querySelectorAll("details > summary")];
+    expect(questions).toHaveLength(4);
+    expect(questions[0]?.parentElement).toHaveTextContent(
+      "Kapan saya membayar pesanan?Setelah pesanan dibuat. Provider baru bisa menerima pesanan yang sudah dibayar.",
+    );
+    expect(questions[1]?.parentElement).toHaveTextContent("dikembalikan secara manual");
+    expect(container).not.toHaveTextContent(/24 jam|kedaluwarsa/i);
   });
 
   it("menganimasikan hiasan hanya bila reduced motion tidak aktif", () => {
