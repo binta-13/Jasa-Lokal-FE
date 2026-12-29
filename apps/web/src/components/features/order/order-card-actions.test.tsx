@@ -243,6 +243,7 @@ describe("OrderCardActions", () => {
   it("401 diarahkan ke login tanpa toast", async () => {
     const { be } = await setup("customer", "PAID");
     be.respond = () => fail(401, "UNAUTHENTICATED", "Pesan BE");
+    server.use(http.post(`${API}/auth/refresh`, () => fail(401, "INVALID_REFRESH_TOKEN", "Refresh token tidak valid")));
     const { dialog, confirm } = openDialog("Batalkan");
     fireEvent.click(confirm);
     await waitFor(() => expect(redirectToLogin).toHaveBeenCalled());

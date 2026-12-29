@@ -2,10 +2,8 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { testTokens } from "@/components/features/auth/auth-test-utils";
 import { getDashboardNavGroups } from "@/components/layout/nav-config";
 import { redirectToLogin } from "@/lib/api/auth-redirect";
-import { getAccessToken, getRefreshToken, setSession } from "@/lib/api/token-store";
 import { server } from "@/mocks/server";
 
 import { DashboardOverview } from "./dashboard-overview";
@@ -31,7 +29,6 @@ describe("SessionGate", () => {
   });
 
   it("mengarahkan ke login dan tidak merender konten bila sesi habis", async () => {
-    setSession(testTokens);
     server.use(
       http.get(`${API}/auth/me`, () => fail(401, "UNAUTHENTICATED", "Token tidak valid")),
       http.post(`${API}/auth/refresh`, () => fail(401, "INVALID_REFRESH_TOKEN", "Refresh token tidak valid")),
@@ -39,7 +36,6 @@ describe("SessionGate", () => {
     renderWithClient(<SessionGate>Konten rahasia</SessionGate>);
     expect(await screen.findByText(/Sesi berakhir/)).toBeInTheDocument();
     expect(redirectToLogin).toHaveBeenCalled();
-    expect(getRefreshToken()).toBeNull();
     expect(screen.queryByText("Konten rahasia")).not.toBeInTheDocument();
   });
 
@@ -53,31 +49,18 @@ describe("SessionGate", () => {
 
 describe("UserMenu", () => {
   it("menampilkan user dan logout ke /login", async () => {
-    setSession(testTokens);
     mockSession({ provider: false });
-    const logoutRequests: { authorization: string | null; body: unknown }[] = [];
-    server.use(
-      http.post(`${API}/auth/logout`, async ({ request }) => {
-        logoutRequests.push({ authorization: request.headers.get("authorization"), body: await request.json() });
-        return new Response(null, { status: 204 });
-      }),
-    );
+    server.use(http.post(`${API}/auth/logout`, () => new Response(null, { status: 204 })));
     const { queryClient } = renderWithClient(<UserMenu />);
     const clearCache = vi.spyOn(queryClient, "clear");
 
     expect(await screen.findByText("Budi Santoso")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Keluar" }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
-    expect(logoutRequests).toEqual([
-      { authorization: `Bearer ${testTokens.accessToken}`, body: { refreshToken: testTokens.refreshToken } },
-    ]);
-    expect(getAccessToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
     expect(clearCache).toHaveBeenCalled();
   });
 
-  it("tetap keluar ke /login tanpa pesan error bila logout di BE gagal", async () => {
-    setSession(testTokens);
+  it("logout gagal: tetap di halaman dengan pesan error dan cache utuh", async () => {
     mockSession({ provider: false });
     server.use(http.post(`${API}/auth/logout`, () => fail(500, "INTERNAL_ERROR", "Server error")));
     const { queryClient } = renderWithClient(<UserMenu />);
@@ -85,10 +68,10 @@ describe("UserMenu", () => {
 
     expect(await screen.findByText("Budi Santoso")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Keluar" }));
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
-    expect(screen.queryByText("Gagal keluar")).not.toBeInTheDocument();
-    expect(getRefreshToken()).toBeNull();
-    expect(clearCache).toHaveBeenCalled();
+    expect(await screen.findByText("Gagal keluar. Anda masih masuk.")).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+    expect(clearCache).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Keluar" })).toBeEnabled();
   });
 });
 

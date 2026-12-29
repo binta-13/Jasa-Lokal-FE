@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { server } from "@/mocks/server";
 
+import { AUTH_TIMEOUT_MS } from "./client";
 import {
   createOrder,
   fetchOrders,
@@ -18,7 +19,6 @@ import {
   type OrdersPage,
 } from "./order";
 import { queryKeys } from "./query-keys";
-import { getAccessToken, setSession } from "./token-store";
 
 const URL_ORDERS = "http://api.test/api/v1/order/orders";
 
@@ -48,19 +48,18 @@ const createdOrder = {
 const created = (data: unknown) => HttpResponse.json({ data, error: null, meta: {} }, { status: 201 });
 
 describe("createOrder", () => {
-  it("POST dengan Bearer dan body tanpa harga, lalu mengembalikan order", async () => {
-    setSession({ accessToken: "access-1", refreshToken: "refresh-1-aaaaaaaaaaaaaaaaaaaa" });
-    const requests: { authorization: string | null; body: unknown }[] = [];
+  it("POST dengan body tanpa harga, lalu mengembalikan order", async () => {
+    const bodies: unknown[] = [];
     server.use(
       http.post(URL_ORDERS, async ({ request }) => {
-        requests.push({ authorization: request.headers.get("authorization"), body: await request.json() });
+        bodies.push(await request.json());
         return created(createdOrder);
       }),
     );
 
     const order = await createOrder(input);
 
-    expect(requests).toEqual([{ authorization: "Bearer access-1", body: input }]);
+    expect(bodies).toEqual([input]);
     expect(order).toMatchObject({ orderId: createdOrder.orderId, totalPrice: 50000, status: "PENDING_PAYMENT" });
   });
 
@@ -289,35 +288,69 @@ describe("batas waktu transisi", () => {
     release();
   });
 
-  it("refresh token menggantung: gagal TIMEOUT dan transisi tidak terkirim belakangan", async () => {
-    setSession({ accessToken: "access-1", refreshToken: "refresh-1-aaaaaaaaaaaaaaaaaaaa" });
+  /** Transisi selalu 401; refresh baru dijawab setelah `release`. */
+  function mockExpiredAccess() {
     const { held, release } = hold();
     const refreshing = hold();
-    let transitions = 0;
+    const counts = { transitions: 0, refreshed: 0 };
     server.use(
       http.post(URL_TRANSITION, () => {
-        transitions += 1;
+        counts.transitions += 1;
         return failed(401, "UNAUTHENTICATED");
       }),
       http.post("http://api.test/api/v1/auth/refresh", async () => {
         refreshing.release();
         await held;
-        return HttpResponse.json({ data: { accessToken: "access-2", refreshToken: "refresh-2-aaaaaaaaaaaaaaaaaaaa" } });
+        counts.refreshed += 1;
+        return HttpResponse.json({ data: {}, error: null, meta: {} });
       }),
     );
+    return { counts, release, refreshing: refreshing.held };
+  }
+
+  it("refresh menggantung: gagal di batas waktu auth dan transisi tidak terkirim belakangan", async () => {
+    const { counts, release, refreshing } = mockExpiredAccess();
     const outcome = expect(transitionOrder({ orderId: ORDER_ID, event: "CANCEL" })).rejects.toMatchObject({
-      code: "TIMEOUT",
+      code: "NETWORK_ERROR",
     });
-    await refreshing.held;
-    await vi.advanceTimersByTimeAsync(TRANSITION_TIMEOUT_MS);
+    await refreshing;
+    await vi.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS);
     await outcome;
 
     release();
-    // Refresh selesai setelah batas waktu; sesi baru tersimpan, tetapi transisi tidak diulang.
     vi.useRealTimers();
-    await waitFor(() => expect(getAccessToken()).toBe("access-2"));
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(transitions).toBe(1);
+    expect(counts.transitions).toBe(1);
+  });
+
+  it("menunggu lock tab lain: gagal TIMEOUT di 15 detik dan transisi tidak terkirim belakangan", async () => {
+    const { counts, release } = mockExpiredAccess();
+    release();
+    const otherTab = hold();
+    const waiting = hold();
+    const request = async (_name: string, task: () => Promise<unknown>) => {
+      waiting.release();
+      await otherTab.held;
+      return task();
+    };
+    Object.defineProperty(navigator, "locks", { value: { request }, configurable: true });
+    try {
+      const outcome = expect(transitionOrder({ orderId: ORDER_ID, event: "CANCEL" })).rejects.toMatchObject({
+        code: "TIMEOUT",
+      });
+      await waiting.held;
+      await vi.advanceTimersByTimeAsync(TRANSITION_TIMEOUT_MS);
+      await outcome;
+
+      // Lock baru didapat setelah batas waktu: refresh tetap selesai, transisi tidak diulang.
+      otherTab.release();
+      vi.useRealTimers();
+      await waitFor(() => expect(counts.refreshed).toBe(1));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(counts.transitions).toBe(1);
+    } finally {
+      Reflect.deleteProperty(navigator, "locks");
+    }
   });
 
   it("respons sebelum batas waktu: sukses dan timer dibersihkan", async () => {

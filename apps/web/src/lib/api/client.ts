@@ -1,9 +1,8 @@
-import { z } from "zod";
+import type { z } from "zod";
 
 import { redirectToLogin } from "./auth-redirect";
 import { apiErrorBodySchema } from "./envelope";
 import { ensureMocking } from "./mocking";
-import { clearSession, getAccessToken, getRefreshToken, getSessionVersion, setSession } from "./token-store";
 
 /** Error dari lapisan API. `code` dari body error BE bila ada, selain itu kode lokal. */
 export class ApiError extends Error {
@@ -30,19 +29,7 @@ const AUTH_LOGOUT_PATH = "/api/v1/auth/logout";
 
 // 401 dari endpoint ini berarti kredensial salah atau sesi memang habis, bukan access token
 // kedaluwarsa. Tidak boleh memicu refresh (dan refresh tidak boleh memicu dirinya sendiri).
-// Logout menangani 401-nya sendiri (lihat logout() di auth.ts).
 const NO_REFRESH_PATHS = [AUTH_LOGIN_PATH, AUTH_REGISTER_PATH, AUTH_REFRESH_PATH, AUTH_LOGOUT_PATH];
-
-// Endpoint ini tidak butuh access token; access token lama (mungkin kedaluwarsa) tidak dikirim.
-const NO_BEARER_PATHS = [AUTH_LOGIN_PATH, AUTH_REGISTER_PATH, AUTH_REFRESH_PATH];
-
-/** Bagian token dari respons login, register, dan refresh. */
-export const sessionTokensSchema = z.object({
-  accessToken: z.string().min(1),
-  refreshToken: z.string().min(1),
-});
-
-const refreshResponseSchema = z.object({ data: sessionTokensSchema });
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -55,28 +42,28 @@ type ApiRequestOptions = {
 };
 
 /**
- * Auth memakai header `Authorization: Bearer` (BE tidak memakai cookie), jadi cookie tidak
- * dikirim (`credentials: "omit"`). Akibatnya setiap request dengan Bearer didahului preflight
- * CORS; gateway mengizinkan header `authorization` dan meng-cache preflight.
+ * Sesi memakai cookie httpOnly dari BE (keputusan TL, JK-15e), jadi setiap request wajib
+ * `credentials: "include"`. Token tidak pernah dibaca atau disimpan di JS. Header Authorization
+ * tidak boleh dikirim: BE mendahulukannya daripada cookie.
  */
-async function send(url: string, { method = "GET", body, signal }: ApiRequestOptions, bearer: boolean): Promise<Response> {
+async function send(url: string, { method = "GET", body, signal }: ApiRequestOptions): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const accessToken = bearer ? getAccessToken() : null;
-  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   try {
     return await fetch(url, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      credentials: "omit",
+      credentials: "include",
       signal,
     });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new ApiError("NETWORK_ERROR", "Tidak dapat terhubung ke server.", null);
+    throw networkError();
   }
 }
+
+const networkError = () => new ApiError("NETWORK_ERROR", "Tidak dapat terhubung ke server.", null);
 
 async function toApiError(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => undefined);
@@ -85,60 +72,57 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError("HTTP_ERROR", `Permintaan gagal (status ${response.status}).`, response.status);
 }
 
-const sessionExpired = () => new ApiError("SESSION_EXPIRED", "Sesi berakhir. Silakan masuk lagi.", 401);
+const AUTH_LOCK_NAME = "jasakita-auth-refresh";
 
-const REFRESH_LOCK_NAME = "jasakita-auth-refresh";
+/** Dua kali batas gateway BE (5 detik), dan di bawah batas transisi pesanan (15 detik). */
+export const AUTH_TIMEOUT_MS = 10_000;
 
-/** Kunci antar-tab (Web Locks) bila tersedia; tanpa itu hanya single-flight per tab. */
-function withRefreshLock(task: () => Promise<void>): Promise<void> {
-  if (typeof navigator !== "undefined" && navigator.locks) return navigator.locks.request(REFRESH_LOCK_NAME, task);
-  return task();
+let localQueue: Promise<unknown> = Promise.resolve();
+
+/** Web Locks (antar-tab) bila tersedia. Tanpa itu (mis. bukan HTTPS) hanya berurutan di tab ini. */
+function runExclusive<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== "undefined" && navigator.locks) return navigator.locks.request(AUTH_LOCK_NAME, task);
+  const run = localQueue.then(task);
+  localQueue = run.catch(() => undefined);
+  return run;
 }
 
-function postRefresh(refreshToken: string): Promise<Response> {
-  return send(`${getApiBaseUrl()}${AUTH_REFRESH_PATH}`, { method: "POST", body: { refreshToken } }, false);
-}
-
-async function refreshWithLatestToken(): Promise<void> {
-  const version = getSessionVersion();
-  // Dibaca di dalam lock: tab lain mungkin sudah merotasi token selama menunggu.
-  let refreshToken = getRefreshToken();
-  if (!refreshToken) throw sessionExpired();
-
-  let response = await postRefresh(refreshToken);
-  if (response.status === 401) {
-    // Tanpa Web Locks, tab lain bisa merotasi token di saat yang sama. Bila storage sudah
-    // berisi token yang lebih baru, coba sekali lagi dengan token itu sebelum menyerah.
-    const latest = getRefreshToken();
-    if (latest && latest !== refreshToken) {
-      refreshToken = latest;
-      response = await postRefresh(latest);
+/**
+ * Semua request yang mengubah cookie sesi (refresh, login, register, logout) berjalan satu per
+ * satu. Tanpa ini, respons refresh yang terlambat bisa memasang sesi lagi setelah logout, atau
+ * menimpa/menghapus cookie dari login yang lebih baru.
+ *
+ * Batas waktu dihitung setelah lock didapat, agar satu request yang menggantung tidak menahan
+ * semua tab. `task` tidak boleh memicu refresh (deadlock); lihat NO_REFRESH_PATHS.
+ */
+export function withAuthLock<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  return runExclusive(async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
+    try {
+      return await task(controller.signal);
+    } catch (error) {
+      if (controller.signal.aborted && !(error instanceof ApiError)) throw networkError();
+      throw error;
+    } finally {
+      clearTimeout(timer);
     }
-  }
-
-  if (!response.ok) {
-    const error = await toApiError(response);
-    // Hanya hapus bila token yang ditolak masih token terakhir (bukan sudah diganti tab lain).
-    if (response.status === 401 && getRefreshToken() === refreshToken) clearSession();
-    throw error;
-  }
-
-  const parsed = refreshResponseSchema.safeParse(await response.json().catch(() => undefined));
-  if (!parsed.success) throw new ApiError("INVALID_RESPONSE", "Respons server tidak sesuai format.", response.status);
-  // Logout atau login lain terjadi selama refresh: jangan timpa sesi yang lebih baru.
-  if (getSessionVersion() !== version) throw sessionExpired();
-  setSession(parsed.data.data);
+  });
 }
 
 let refreshInFlight: Promise<void> | undefined;
 
 /**
  * Satu refresh untuk semua request yang mendapat 401 bersamaan. BE merotasi refresh token dan
- * menolak token yang dipakai ulang, jadi refresh paralel (di tab ini maupun antar-tab) akan
- * gagal dan mengakhiri sesi. Hasil refresh (pasangan token baru) disimpan sebelum lock dilepas.
+ * mencabut SEMUA sesi user bila token lama dipakai ulang, jadi refresh paralel tidak boleh
+ * terjadi. Tab yang menunggu lock otomatis memakai cookie terbaru dari browser.
  */
-export function refreshSession(): Promise<void> {
-  refreshInFlight ??= withRefreshLock(refreshWithLatestToken).finally(() => {
+function refreshSession(): Promise<void> {
+  refreshInFlight ??= withAuthLock(async (signal) => {
+    const response = await send(`${getApiBaseUrl()}${AUTH_REFRESH_PATH}`, { method: "POST", signal });
+    // Body sukses sengaja tidak divalidasi: cookie sudah dirotasi begitu BE menjawab 2xx.
+    if (!response.ok) throw await toApiError(response);
+  }).finally(() => {
     refreshInFlight = undefined;
   });
   return refreshInFlight;
@@ -150,18 +134,11 @@ export async function apiRequest<T>(path: string, schema: z.ZodType<T>, options:
 
   const qs = options.query?.toString();
   const url = `${getApiBaseUrl()}${path}${qs ? `?${qs}` : ""}`;
-  const bearer = !NO_BEARER_PATHS.includes(path);
 
-  let response = await send(url, options, bearer);
+  let response = await send(url, options);
 
-  if (response.status === 401 && !NO_REFRESH_PATHS.includes(path)) {
-    if (!getRefreshToken()) {
-      // Belum login atau sesi sudah dibersihkan: tidak ada yang bisa di-refresh.
-      // Di server (SSR) selalu jalur ini; redirectToLogin() tidak berbuat apa-apa di sana.
-      clearSession();
-      redirectToLogin();
-      throw await toApiError(response);
-    }
+  // Di server (SSR) tidak ada cookie pengguna, jadi tidak ada yang bisa di-refresh.
+  if (response.status === 401 && typeof window !== "undefined" && !NO_REFRESH_PATHS.includes(path)) {
     try {
       await refreshSession();
     } catch (error) {
@@ -169,8 +146,8 @@ export async function apiRequest<T>(path: string, schema: z.ZodType<T>, options:
       if (error instanceof ApiError && error.status === 401) redirectToLogin();
       throw error;
     }
-    // Ulangi sekali dengan access token baru. Bila masih 401, jatuh ke penanganan error di bawah.
-    response = await send(url, options, bearer);
+    // Ulangi sekali dengan cookie baru. Bila masih 401, jatuh ke penanganan error di bawah.
+    response = await send(url, options);
   }
 
   if (!response.ok) throw await toApiError(response);

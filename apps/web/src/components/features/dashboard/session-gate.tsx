@@ -10,8 +10,7 @@ import { CardsSkeleton } from "./query-state";
 
 /**
  * Proteksi halaman dasbor di sisi klien. Sesi dicek lewat GET /auth/me; bila access token
- * kedaluwarsa atau belum ada di memori (setelah reload), client API me-refresh sekali dengan
- * refresh token tersimpan, dan bila sesi habis mengarahkan ke /login.
+ * kedaluwarsa, client API me-refresh sekali, dan bila sesi habis mengarahkan ke /login.
  * Ini hanya UX: kontrol akses sebenarnya tetap di BE.
  */
 export function SessionGate({ children }: { children: ReactNode }) {

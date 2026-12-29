@@ -4,61 +4,63 @@ import { z } from "zod";
 
 import { server } from "@/mocks/server";
 
+import { login, logout } from "./auth";
 import { redirectToLogin } from "./auth-redirect";
-import { ApiError, apiGet, apiRequest } from "./client";
-import { clearSession, getAccessToken, getRefreshToken, REFRESH_TOKEN_STORAGE_KEY, setSession } from "./token-store";
+import { ApiError, apiGet, apiRequest, AUTH_TIMEOUT_MS } from "./client";
 
 vi.mock("./auth-redirect", () => ({ redirectToLogin: vi.fn() }));
 
 const API = "http://api.test";
 const ORDERS = "/api/v1/order/orders";
+const LOGIN = "/api/v1/auth/login";
+const REFRESH = "/api/v1/auth/refresh";
+const LOGOUT = "/api/v1/auth/logout";
 const okSchema = z.object({ data: z.object({ ok: z.boolean() }), error: z.null(), meta: z.object({}) });
-const ok = () => HttpResponse.json({ data: { ok: true }, error: null, meta: {} });
+const okBody = { data: { ok: true }, error: null, meta: {} };
+const ok = () => HttpResponse.json(okBody);
 const unauthorized = (code = "UNAUTHENTICATED", message = "Token tidak valid") =>
   HttpResponse.json({ data: null, error: { code, message }, meta: {} }, { status: 401 });
-
-const refreshToken = (n: number) => `refresh-${n}-aaaaaaaaaaaaaaaaaaaa`;
-const sessionResponse = (n: number) =>
+const session = () =>
   HttpResponse.json({
-    data: {
-      user: { id: "u-1", name: "Budi", email: "budi@contoh.id", role: "USER", avatarUrl: null },
-      accessToken: `access-${n}`,
-      refreshToken: refreshToken(n),
-      expiresIn: 900,
-    },
+    data: { user: { id: "u-1", name: "Budi", email: "budi@contoh.id", role: "USER", avatarUrl: null }, expiresIn: 900 },
     error: null,
     meta: {},
   });
-
-function sentRefreshToken(body: unknown): unknown {
-  return typeof body === "object" && body !== null && "refreshToken" in body ? body.refreshToken : undefined;
-}
-
-/** Simulasi sesi setelah reload: refresh token di storage, access token di memori kosong. */
-function afterReload(n = 1) {
-  window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, refreshToken(n));
-}
+const credentials = { email: "budi@contoh.id", password: "rahasia123" };
 
 /**
- * BE tiruan: endpoint terproteksi menerima access token terbaru saja; refresh merotasi
- * pasangan token dan menolak refresh token yang sudah dipakai.
+ * BE tiruan. Cookie httpOnly tidak terlihat dari JS maupun MSW di jsdom, jadi isi "cookie jar"
+ * browser dicatat di sini: `refresh` ikut terbaca saat request tiba dan diganti saat respons
+ * dikirim, sehingga refresh paralel terdeteksi sebagai pemakaian ulang token seperti di BE.
  */
-function fakeAuthServer() {
-  const state = { n: 1, refreshBodies: [] as unknown[] };
+function fakeAuthServer({ access = false, refresh = 1 as number | null } = {}) {
+  const state = { access, refresh, used: new Set<number>(), reused: false, log: [] as string[] };
   server.use(
-    http.get(`${API}${ORDERS}`, ({ request }) =>
-      request.headers.get("authorization") === `Bearer access-${state.n}` ? ok() : unauthorized(),
-    ),
-    http.post(`${API}/api/v1/auth/refresh`, async ({ request }) => {
-      const body: unknown = await request.json();
-      state.refreshBodies.push(body);
+    http.get(`${API}${ORDERS}`, () => (state.access ? ok() : unauthorized())),
+    http.post(`${API}${REFRESH}`, async () => {
+      const token = state.refresh;
+      state.log.push("refresh:start");
+      if (token !== null && state.used.has(token)) state.reused = true;
+      const valid = token !== null && !state.reused;
+      if (valid) state.used.add(token);
       // Jeda agar request paralel sempat menunggu refresh yang sama.
-      await delay(10);
-      if (sentRefreshToken(body) !== refreshToken(state.n)) {
-        return unauthorized("INVALID_REFRESH_TOKEN", "Refresh token tidak valid");
-      }
-      state.n += 1;
-      return sessionResponse(state.n);
+      await delay(20);
+      state.log.push("refresh:end");
+      state.access = valid;
+      state.refresh = valid ? token + 1 : null;
+      return valid ? session() : unauthorized("INVALID_REFRESH_TOKEN", "Refresh token tidak valid");
+    }),
+    http.post(`${API}${LOGOUT}`, () => {
+      state.log.push("logout");
+      state.access = false;
+      state.refresh = null;
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.post(`${API}${LOGIN}`, () => {
+      state.log.push("login");
+      state.access = true;
+      state.refresh = 100;
+      return session();
     }),
   );
   return state;
@@ -66,220 +68,182 @@ function fakeAuthServer() {
 
 describe("apiRequest", () => {
   const requests: Request[] = [];
+  const bodies: Promise<string>[] = [];
   const paths = () => requests.map((request) => new URL(request.url).pathname);
 
   beforeEach(() => {
     requests.length = 0;
+    bodies.length = 0;
     server.events.on("request:start", ({ request }) => {
       requests.push(request);
+      bodies.push(request.clone().text());
     });
   });
 
   afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
     server.events.removeAllListeners();
     vi.mocked(redirectToLogin).mockClear();
   });
 
-  it("memasang Bearer dari memori dan tidak mengirim cookie", async () => {
-    setSession({ accessToken: "access-1", refreshToken: refreshToken(1) });
-    server.use(http.get(`${API}/api/v1/x`, ok));
-    await apiGet("/api/v1/x", okSchema);
-    expect(requests[0]?.headers.get("authorization")).toBe("Bearer access-1");
-    expect(requests[0]?.credentials).toBe("omit");
-  });
+  it("semua request mengirim cookie dan tidak pernah memakai Authorization", async () => {
+    fakeAuthServer();
+    await login(credentials);
+    await apiGet(ORDERS, okSchema);
+    await logout();
+    await expect(apiGet(ORDERS, okSchema)).rejects.toMatchObject({ status: 401 });
 
-  it("tidak memasang Authorization bila belum ada access token", async () => {
-    server.use(http.get(`${API}/api/v1/x`, ok));
-    await apiGet("/api/v1/x", okSchema);
-    expect(requests[0]?.headers.has("authorization")).toBe(false);
+    expect(paths()).toEqual([LOGIN, ORDERS, LOGOUT, ORDERS, REFRESH]);
+    for (const request of requests) {
+      expect(request.credentials).toBe("include");
+      expect(request.headers.has("authorization")).toBe(false);
+    }
   });
 
   it("mengirim body JSON dan Content-Type hanya bila ada body", async () => {
-    server.use(http.post(`${API}/api/v1/x`, async ({ request }) => HttpResponse.json({ data: { ok: (await request.json()) !== null }, error: null, meta: {} })));
+    server.use(http.post(`${API}/api/v1/x`, ok));
     await apiRequest("/api/v1/x", okSchema, { method: "POST", body: { a: 1 } });
-    expect(requests[0]?.headers.get("content-type")).toBe("application/json");
+    await apiRequest("/api/v1/x", okSchema, { method: "POST" });
+    expect(requests.map((request) => request.headers.get("content-type"))).toEqual(["application/json", null]);
+    expect(await Promise.all(bodies)).toEqual(['{"a":1}', ""]);
   });
 
-  it("setelah reload: 401 memicu refresh dengan body lalu mengulang dengan token baru", async () => {
-    const be = fakeAuthServer();
-    afterReload();
-
-    await expect(apiGet(ORDERS, okSchema)).resolves.toEqual({ data: { ok: true }, error: null, meta: {} });
-
-    expect(paths()).toEqual([ORDERS, "/api/v1/auth/refresh", ORDERS]);
-    expect(be.refreshBodies).toEqual([{ refreshToken: refreshToken(1) }]);
-    expect(requests[1]?.headers.has("authorization")).toBe(false);
-    expect(requests[2]?.headers.get("authorization")).toBe("Bearer access-2");
-    // Rotasi: pasangan baru tersimpan, token lama tidak dipakai lagi.
-    expect(getAccessToken()).toBe("access-2");
-    expect(getRefreshToken()).toBe(refreshToken(2));
+  it("401 memicu refresh tanpa body lalu mengulang request sekali", async () => {
+    fakeAuthServer();
+    await expect(apiGet(ORDERS, okSchema)).resolves.toEqual(okBody);
+    expect(paths()).toEqual([ORDERS, REFRESH, ORDERS]);
+    expect(await bodies[1]).toBe("");
     expect(redirectToLogin).not.toHaveBeenCalled();
-  });
-
-  it("access token kedaluwarsa memakai refresh token hasil rotasi sebelumnya", async () => {
-    const be = fakeAuthServer();
-    afterReload();
-    await apiGet(ORDERS, okSchema);
-    // BE menganggap access-2 kedaluwarsa.
-    be.n = 2;
-    setSession({ accessToken: "access-expired", refreshToken: refreshToken(2) });
-
-    await apiGet(ORDERS, okSchema);
-    expect(be.refreshBodies).toEqual([{ refreshToken: refreshToken(1) }, { refreshToken: refreshToken(2) }]);
-    expect(getRefreshToken()).toBe(refreshToken(3));
   });
 
   it("request paralel yang 401 berbagi satu refresh", async () => {
     const be = fakeAuthServer();
-    afterReload();
     await Promise.all([apiGet(ORDERS, okSchema), apiGet(ORDERS, okSchema), apiGet(ORDERS, okSchema)]);
-    expect(be.refreshBodies).toHaveLength(1);
-    expect(redirectToLogin).not.toHaveBeenCalled();
+    expect(paths().filter((path) => path === REFRESH)).toHaveLength(1);
+    expect(be.reused).toBe(false);
   });
 
-  it("refresh 401: token dihapus lalu mengarahkan ke login", async () => {
-    setSession({ accessToken: "access-1", refreshToken: refreshToken(1) });
-    server.use(
-      http.get(`${API}/api/v1/auth/me`, () => unauthorized()),
-      http.post(`${API}/api/v1/auth/refresh`, () => unauthorized("INVALID_REFRESH_TOKEN", "Refresh token tidak valid")),
-    );
-    const error = await apiGet("/api/v1/auth/me", okSchema).catch((caught: unknown) => caught);
+  it("refresh berikutnya tetap bisa dilakukan setelah yang pertama selesai", async () => {
+    const be = fakeAuthServer();
+    await apiGet(ORDERS, okSchema);
+    be.access = false;
+    await apiGet(ORDERS, okSchema);
+    expect(be.refresh).toBe(3);
+    expect(be.reused).toBe(false);
+  });
+
+  it("refresh 401: mengarahkan ke login", async () => {
+    fakeAuthServer({ refresh: null });
+    const error = await apiGet(ORDERS, okSchema).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ code: "INVALID_REFRESH_TOKEN", status: 401 });
-    expect(getAccessToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
+    expect(paths()).toEqual([ORDERS, REFRESH]);
     expect(redirectToLogin).toHaveBeenCalledTimes(1);
   });
 
-  it("tanpa refresh token: tidak memanggil refresh dan langsung ke login", async () => {
-    server.use(http.get(`${API}/api/v1/auth/me`, () => unauthorized()));
-    await expect(apiGet("/api/v1/auth/me", okSchema)).rejects.toMatchObject({ code: "UNAUTHENTICATED", status: 401 });
-    expect(paths()).toEqual(["/api/v1/auth/me"]);
-    expect(redirectToLogin).toHaveBeenCalledTimes(1);
-  });
-
-  it("refresh gagal karena server error: token tetap dan tidak ke login", async () => {
-    afterReload();
-    server.use(
-      http.get(`${API}/api/v1/auth/me`, () => unauthorized()),
-      http.post(`${API}/api/v1/auth/refresh`, () => new HttpResponse(null, { status: 503 })),
-    );
-    await expect(apiGet("/api/v1/auth/me", okSchema)).rejects.toMatchObject({ code: "HTTP_ERROR", status: 503 });
-    expect(getRefreshToken()).toBe(refreshToken(1));
+  it.each([
+    ["5xx", () => new HttpResponse(null, { status: 503 }), { code: "HTTP_ERROR", status: 503 }],
+    ["jaringan putus", () => HttpResponse.error(), { code: "NETWORK_ERROR", status: null }],
+  ])("refresh gagal karena %s: bukan sesi habis, tidak ke login", async (_label, respond, expected) => {
+    server.use(http.get(`${API}${ORDERS}`, () => unauthorized()), http.post(`${API}${REFRESH}`, respond));
+    await expect(apiGet(ORDERS, okSchema)).rejects.toMatchObject(expected);
     expect(redirectToLogin).not.toHaveBeenCalled();
+  });
+
+  it("refresh menggantung: gagal di batas waktu, tidak ke login, dan antrean terbuka lagi", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let refreshing = () => {};
+    const received = new Promise<void>((resolve) => (refreshing = resolve));
+    server.use(
+      http.get(`${API}${ORDERS}`, () => unauthorized()),
+      http.post(`${API}${REFRESH}`, () => {
+        refreshing();
+        return new Promise<never>(() => {});
+      }),
+    );
+    const outcome = expect(apiGet(ORDERS, okSchema)).rejects.toMatchObject({ code: "NETWORK_ERROR", status: null });
+    await received;
+    await vi.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS);
+    await outcome;
+    expect(redirectToLogin).not.toHaveBeenCalled();
+
+    vi.useRealTimers();
+    fakeAuthServer();
+    await expect(apiGet(ORDERS, okSchema)).resolves.toEqual(okBody);
   });
 
   it("tidak mengulang lagi bila request ulang masih 401", async () => {
-    afterReload();
-    let refreshCalls = 0;
-    server.use(
-      http.get(`${API}/api/v1/x`, () => unauthorized()),
-      http.post(`${API}/api/v1/auth/refresh`, () => {
-        refreshCalls += 1;
-        return sessionResponse(2);
-      }),
-    );
-    await expect(apiGet("/api/v1/x", okSchema)).rejects.toMatchObject({ code: "UNAUTHENTICATED", status: 401 });
-    expect(refreshCalls).toBe(1);
-    expect(requests).toHaveLength(3);
+    server.use(http.get(`${API}${ORDERS}`, () => unauthorized()), http.post(`${API}${REFRESH}`, session));
+    await expect(apiGet(ORDERS, okSchema)).rejects.toMatchObject({ code: "UNAUTHENTICATED", status: 401 });
+    expect(paths()).toEqual([ORDERS, REFRESH, ORDERS]);
   });
 
-  it("401 dari login tidak memicu refresh dan tidak mengirim Bearer", async () => {
-    setSession({ accessToken: "access-old", refreshToken: refreshToken(1) });
-    server.use(http.post(`${API}/api/v1/auth/login`, () => unauthorized("INVALID_CREDENTIALS")));
-    await expect(
-      apiRequest("/api/v1/auth/login", okSchema, { method: "POST", body: { email: "a@b.c", password: "x" } }),
-    ).rejects.toMatchObject({ code: "INVALID_CREDENTIALS", status: 401 });
-    expect(requests).toHaveLength(1);
-    expect(requests[0]?.headers.has("authorization")).toBe(false);
+  it("401 dari login tidak memicu refresh", async () => {
+    server.use(http.post(`${API}${LOGIN}`, () => unauthorized("INVALID_CREDENTIALS")));
+    await expect(login(credentials)).rejects.toMatchObject({ code: "INVALID_CREDENTIALS", status: 401 });
+    expect(paths()).toEqual([LOGIN]);
     expect(redirectToLogin).not.toHaveBeenCalled();
   });
 
-  it("refresh ditolak karena tab lain sudah merotasi: diulang sekali dengan token terbaru", async () => {
-    afterReload();
-    const bodies: unknown[] = [];
-    server.use(
-      http.get(`${API}${ORDERS}`, ({ request }) =>
-        request.headers.get("authorization") === "Bearer access-3" ? ok() : unauthorized(),
-      ),
-      http.post(`${API}/api/v1/auth/refresh`, async ({ request }) => {
-        const body: unknown = await request.json();
-        bodies.push(body);
-        if (sentRefreshToken(body) === refreshToken(1)) {
-          // Tab lain memakai token yang sama lebih dulu dan menyimpan hasil rotasinya.
-          window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, refreshToken(2));
-          return unauthorized("INVALID_REFRESH_TOKEN", "Refresh token sudah digunakan");
-        }
-        return sessionResponse(3);
-      }),
-    );
-
-    await expect(apiGet(ORDERS, okSchema)).resolves.toBeDefined();
-    expect(bodies).toEqual([{ refreshToken: refreshToken(1) }, { refreshToken: refreshToken(2) }]);
-    expect(getRefreshToken()).toBe(refreshToken(3));
+  it("di server (SSR) 401 tidak memicu refresh", async () => {
+    server.use(http.get(`${API}${ORDERS}`, () => unauthorized()));
+    vi.stubGlobal("window", undefined);
+    await expect(apiGet(ORDERS, okSchema)).rejects.toMatchObject({ code: "UNAUTHENTICATED", status: 401 });
+    expect(paths()).toEqual([ORDERS]);
     expect(redirectToLogin).not.toHaveBeenCalled();
   });
 
-  it("memakai Web Locks dan membaca ulang refresh token di dalam lock", async () => {
-    const be = fakeAuthServer();
-    afterReload();
-    const request = vi.fn(async (_name: string, task: () => Promise<void>) => {
-      // Selama menunggu lock, tab lain merotasi token.
-      be.n = 2;
-      window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, refreshToken(2));
-      return task();
-    });
-    Object.defineProperty(navigator, "locks", { value: { request }, configurable: true });
-    try {
-      await apiGet(ORDERS, okSchema);
-    } finally {
-      Reflect.deleteProperty(navigator, "locks");
+  describe("urutan request yang mengubah cookie", () => {
+    /** Mulai request yang 401 dan tunggu sampai refresh-nya tiba di BE (belum dijawab). */
+    async function startRefresh(be: { log: string[] }) {
+      const settled = apiGet(ORDERS, okSchema).then(
+        () => undefined,
+        () => undefined,
+      );
+      await vi.waitFor(() => expect(be.log).toEqual(["refresh:start"]), { interval: 1 });
+      return { settled };
     }
-    expect(request).toHaveBeenCalledWith("jasakita-auth-refresh", expect.any(Function));
-    expect(be.refreshBodies).toEqual([{ refreshToken: refreshToken(2) }]);
-    expect(getRefreshToken()).toBe(refreshToken(3));
-  });
 
-  it("refresh yang selesai setelah logout tidak menghidupkan sesi lagi", async () => {
-    afterReload();
-    server.use(
-      http.get(`${API}${ORDERS}`, () => unauthorized()),
-      http.post(`${API}/api/v1/auth/refresh`, () => {
-        // Logout terjadi saat refresh masih berjalan.
-        clearSession();
-        return sessionResponse(2);
-      }),
-    );
-    await expect(apiGet(ORDERS, okSchema)).rejects.toMatchObject({ code: "SESSION_EXPIRED", status: 401 });
-    expect(getAccessToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
-  });
+    it("logout menunggu refresh selesai, dan sesi tidak hidup lagi setelahnya", async () => {
+      const be = fakeAuthServer();
+      const { settled } = await startRefresh(be);
+      await logout();
+      await settled;
 
-  it("token tidak bocor ke pesan error", async () => {
-    const secretRefresh = "secret-refresh-zzzzzzzzzzzzzzzzzz";
-    const leaks = (error: unknown) => {
-      expect(error).toBeInstanceOf(ApiError);
-      const text = error instanceof Error ? `${error.message} ${error.stack ?? ""} ${JSON.stringify(error)}` : "";
-      expect(text).not.toContain("secret");
-    };
+      expect(be.log.slice(0, 3)).toEqual(["refresh:start", "refresh:end", "logout"]);
+      expect(be).toMatchObject({ access: false, refresh: null, reused: false });
+    });
 
-    // Respons refresh rusak yang memuat token.
-    setSession({ accessToken: "secret-access-1", refreshToken: secretRefresh });
-    server.use(
-      http.get(`${API}${ORDERS}`, () => unauthorized()),
-      http.post(`${API}/api/v1/auth/refresh`, () =>
-        HttpResponse.json({ data: { accessToken: "secret-access-2" }, error: null, meta: {} }),
-      ),
-    );
-    leaks(await apiGet(ORDERS, okSchema).catch((caught: unknown) => caught));
+    it("401 selama logout: refresh antre di belakangnya lalu ke login", async () => {
+      const be = fakeAuthServer();
+      await Promise.all([logout(), apiGet(ORDERS, okSchema).catch(() => undefined)]);
+      expect(be.log).toEqual(["logout", "refresh:start", "refresh:end"]);
+      expect(be).toMatchObject({ access: false, refresh: null });
+      expect(redirectToLogin).toHaveBeenCalled();
+    });
 
-    // Refresh ditolak.
-    server.use(http.post(`${API}/api/v1/auth/refresh`, () => unauthorized("INVALID_REFRESH_TOKEN", "Refresh token tidak valid")));
-    leaks(await apiGet(ORDERS, okSchema).catch((caught: unknown) => caught));
+    it("login menunggu refresh sehingga cookie baru tidak tertimpa", async () => {
+      const be = fakeAuthServer({ refresh: null });
+      const { settled } = await startRefresh(be);
+      await login(credentials);
+      await settled;
+      expect(be.log).toEqual(["refresh:start", "refresh:end", "login"]);
+      expect(be).toMatchObject({ access: true, refresh: 100 });
+    });
 
-    // Jaringan putus saat refresh.
-    setSession({ accessToken: "secret-access-1", refreshToken: secretRefresh });
-    server.use(http.post(`${API}/api/v1/auth/refresh`, () => HttpResponse.error()));
-    leaks(await apiGet(ORDERS, okSchema).catch((caught: unknown) => caught));
+    it("memakai satu nama Web Locks untuk refresh, login, dan logout", async () => {
+      fakeAuthServer();
+      const request = vi.fn((_name: string, task: () => Promise<unknown>) => task());
+      Object.defineProperty(navigator, "locks", { value: { request }, configurable: true });
+      try {
+        await apiGet(ORDERS, okSchema);
+        await logout();
+        await login(credentials);
+      } finally {
+        Reflect.deleteProperty(navigator, "locks");
+      }
+      expect(request.mock.calls.map(([name]) => name)).toEqual(Array(3).fill("jasakita-auth-refresh"));
+    });
   });
 });
