@@ -148,6 +148,36 @@ describe("OrderList", () => {
     expect(await screen.findByRole("heading", { name: "Layanan 1" })).toBeInTheDocument();
   });
 
+  it("muat ulang di latar gagal: daftar tetap tampil dengan catatan yang hilang setelah berhasil", async () => {
+    mockOrders([order(1)]);
+    const { queryClient } = renderWithClient(<OrderList as="customer" page={1} />);
+    await screen.findByRole("heading", { name: "Layanan 1" });
+
+    const failing = () => fail(503, "UPSTREAM_UNAVAILABLE", "Service sedang tidak tersedia");
+    server.use(http.get(`${API}/order/orders`, failing));
+    void queryClient.invalidateQueries();
+    expect(await screen.findByText("Gagal memuat data terbaru.", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(listStatus()).toHaveTextContent("Gagal memuat data terbaru. 1 pesanan");
+    expect(screen.getByRole("heading", { name: "Layanan 1" })).toBeInTheDocument();
+    expect(screen.queryByText("Service sedang tidak tersedia")).not.toBeInTheDocument();
+
+    // Gagal lagi: teks status sempat berganti, jadi kegagalannya diumumkan ulang.
+    const retry = screen.getByRole("button", { name: "Coba lagi" });
+    retry.focus();
+    fireEvent.click(retry);
+    await waitFor(() => expect(listStatus()).toHaveTextContent(/^Memuat ulang pesanan…$/));
+    await waitFor(() => expect(listStatus()).toHaveTextContent("Gagal memuat data terbaru."), { timeout: 3000 });
+    expect(retry).toHaveFocus();
+
+    mockOrders([order(1, { status: "PAID" })]);
+    fireEvent.click(retry);
+    expect(await screen.findByText("Sudah dibayar")).toBeInTheDocument();
+    expect(screen.queryByText("Gagal memuat data terbaru.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Coba lagi" })).not.toBeInTheDocument();
+    expect(listStatus()).toHaveTextContent(/^1 pesanan$/);
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+  });
+
   it("memindahkan fokus ke judul hanya saat halaman berganti, termasuk di Strict Mode", async () => {
     mockOrders([order(1)], 21);
     const { queryClient, rerender } = renderWithClient(

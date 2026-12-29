@@ -35,6 +35,8 @@ export type ModalProps = {
   returnFocusRef?: RefObject<HTMLElement | null>;
   size?: ModalSize;
   closeOnBackdropClick?: boolean;
+  /** `false` mengunci modal (Esc, tombol tutup, backdrop), mis. selama aksi diproses. Default `true`. */
+  dismissible?: boolean;
   className?: string;
 };
 
@@ -55,6 +57,7 @@ export function Modal({
   returnFocusRef,
   size = "md",
   closeOnBackdropClick = true,
+  dismissible = true,
   className,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -94,12 +97,16 @@ export function Modal({
       // Esc: cegah browser menutup sendiri agar state tetap dipegang parent.
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        if (dismissible) onClose();
       }}
       // Chrome bisa menutup dialog tanpa event cancel (mis. Esc berulang).
-      // Bila itu terjadi saat prop open masih true, sinkronkan lewat onClose.
-      onClose={() => {
-        if (open) onClose();
+      // Bila itu terjadi saat prop open masih true, sinkronkan lewat onClose, atau buka lagi
+      // bila modal sedang dikunci.
+      onClose={(event) => {
+        if (!open) return;
+        const dialog = event.currentTarget;
+        if (dismissible) onClose();
+        else if (dialog.isConnected && !dialog.open) dialog.showModal();
       }}
       // Dialog memenuhi layar; klik yang targetnya dialog itu sendiri berarti di luar panel.
       // pointerdown juga dicek agar drag-select dari dalam panel tidak menutup modal.
@@ -109,7 +116,7 @@ export function Modal({
       onClick={(event) => {
         const isBackdropClick = pointerDownOnBackdropRef.current && event.target === event.currentTarget;
         pointerDownOnBackdropRef.current = false;
-        if (closeOnBackdropClick && isBackdropClick) onClose();
+        if (dismissible && closeOnBackdropClick && isBackdropClick) onClose();
       }}
       className={cn(
         "group fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none items-center justify-center bg-transparent p-4 open:flex",
@@ -140,7 +147,14 @@ export function Modal({
               </p>
             )}
           </div>
-          <Button variant="ghost" size="sm" aria-label="Tutup" onClick={onClose} className="-mt-1 -mr-2 shrink-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Tutup"
+            disabled={!dismissible}
+            onClick={onClose}
+            className="-mt-1 -mr-2 shrink-0"
+          >
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"

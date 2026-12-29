@@ -105,20 +105,38 @@ export function useOrders(as: OrderRole, page: number) {
 
 export type TransitionOrderInput = { orderId: string; event: OrderAction };
 
+/** Dialog konfirmasi terkunci selama transisi berjalan, jadi server yang menggantung harus dibatasi. */
+export const TRANSITION_TIMEOUT_MS = 15_000;
+
 export async function transitionOrder({ orderId, event }: TransitionOrderInput): Promise<Order> {
-  const response = await apiRequest(
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Race, bukan hanya signal: refresh token di dalam apiRequest tidak menerima signal. Signal tetap
+  // perlu agar transisi tidak terkirim belakangan bila refresh itu baru selesai setelah batas waktu.
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new ApiError("TIMEOUT", "Server terlalu lama merespons.", null));
+      controller.abort();
+    }, TRANSITION_TIMEOUT_MS);
+  });
+  const request = apiRequest(
     `/api/v1/order/orders/${encodeURIComponent(orderId)}/transitions`,
     createOrderResponseSchema,
-    { method: "POST", body: { event } },
+    { method: "POST", body: { event }, signal: controller.signal },
   );
-  return response.data;
+  try {
+    return (await Promise.race([request, timeout])).data;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Error yang berarti daftar di layar sudah tidak sesuai dengan data BE. */
 function isStaleOrderError(error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
-  // INVALID_RESPONSE: BE menjawab 2xx, jadi transisi kemungkinan sudah terjadi.
-  return error.status === 403 || error.status === 404 || error.status === 409 || error.code === "INVALID_RESPONSE";
+  // INVALID_RESPONSE (BE menjawab 2xx) dan TIMEOUT: transisi mungkin sudah terjadi.
+  if (error.code === "INVALID_RESPONSE" || error.code === "TIMEOUT") return true;
+  return error.status === 403 || error.status === 404 || error.status === 409;
 }
 
 export function useTransitionOrder() {
