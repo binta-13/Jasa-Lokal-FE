@@ -26,6 +26,26 @@ export type ButtonProps = ComponentProps<"button"> & {
   loading?: boolean;
 };
 
+/**
+ * Class tombol untuk elemen lain yang perlu tampil seperti tombol, mis. `<Link>`.
+ * State disabled/loading hanya berlaku untuk `<Button>`.
+ */
+export function buttonClassName({
+  variant = "primary",
+  size = "md",
+  className,
+}: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}): string {
+  return cn(
+    "relative inline-flex items-center justify-center rounded-md font-medium whitespace-nowrap",
+    "ring-offset-background transition-colors",
+    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+    "disabled:pointer-events-none disabled:opacity-50",
+    variantClasses[variant],
+    sizeClasses[size],
+    className,
+  );
+}
+
 export function Button({
   variant = "primary",
   size = "md",
@@ -41,15 +61,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(
-        "relative inline-flex items-center justify-center rounded-md font-medium whitespace-nowrap",
-        "ring-offset-background transition-colors",
-        "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        "disabled:pointer-events-none disabled:opacity-50",
-        variantClasses[variant],
-        sizeClasses[size],
-        className,
-      )}
+      className={buttonClassName({ variant, size, className })}
       {...props}
     >
       {loading && (
