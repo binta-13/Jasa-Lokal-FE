@@ -99,6 +99,7 @@ export function useOrders(as: OrderRole, page: number) {
     queryFn: ({ signal }) => fetchOrders(as, page, { signal }),
     // Status bisa diubah pihak lain, dan order baru harus langsung terlihat setelah dibuat.
     staleTime: 0,
+    retry: 1,
   });
 }
 
