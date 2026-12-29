@@ -49,7 +49,7 @@ const listStatus = () => screen.getAllByRole("status").find((element) => element
 const visible = { selector: ":not([role=status])" };
 
 describe("OrderList", () => {
-  it("menampilkan skeleton lalu kartu pesanan tanpa tombol aksi", async () => {
+  it("menampilkan skeleton lalu kartu pesanan", async () => {
     mockOrders([order(1, { notes: "Lantai 2\n<b>Bel rusak</b>" }), order(2, { status: "DISPUTED" })]);
     renderWithClient(<OrderList as="customer" page={1} />);
 
@@ -74,7 +74,7 @@ describe("OrderList", () => {
     expect(second.getByText("DISPUTED")).toBeInTheDocument();
 
     expect(listStatus()).toHaveTextContent(/^2 pesanan$/);
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(second.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 

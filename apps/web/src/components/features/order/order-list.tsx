@@ -13,6 +13,7 @@ import { useMyProvider } from "@/lib/api/provider";
 import { cn } from "@/lib/utils/cn";
 import { formatDateTime, formatRupiah } from "@/lib/utils/format";
 
+import { OrderCardActions } from "./order-card-actions";
 import { OrderStatusBadge } from "./order-status-badge";
 
 const VIEWS: Record<OrderRole, { title: string; description: string; path: string }> = {
@@ -30,7 +31,7 @@ const REFRESH_FAILED = "Gagal memuat data terbaru.";
 const hrefFor = (as: OrderRole, page: number) => (page > 1 ? `${VIEWS[as].path}?page=${page}` : VIEWS[as].path);
 const totalPagesOf = ({ total, pageSize }: OrdersPage) => Math.ceil(total / pageSize);
 
-/** Daftar pesanan, hanya baca (tombol aksi menyusul di JK-29c). `page` dari URL, diparse di server page. */
+/** Daftar pesanan beserta aksinya. `page` dari URL, diparse di server page. */
 export function OrderList({ as, page }: { as: OrderRole; page: number }) {
   const orders = useOrders(as, page);
   const { title, description } = VIEWS[as];
@@ -126,7 +127,7 @@ function Results({ as, page, query }: { as: OrderRole; page: number; query: Retu
     <>
       <ul className="grid gap-4 md:grid-cols-2">
         {items.map((order) => (
-          <OrderCard key={order.orderId} order={order} />
+          <OrderCard key={order.orderId} order={order} as={as} />
         ))}
       </ul>
       {totalPages > 1 && <Pagination as={as} page={page} totalPages={totalPages} />}
@@ -170,7 +171,8 @@ function ProviderEmpty() {
   );
 }
 
-function OrderCard({ order }: { order: Order }) {
+function OrderCard({ order, as }: { order: Order; as: OrderRole }) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const rows: [string, string][] = [
     ["Jadwal", formatDateTime(order.scheduledAt)],
     ["Alamat", order.address],
@@ -179,14 +181,20 @@ function OrderCard({ order }: { order: Order }) {
   ];
 
   return (
-    <Card as="li" className="min-w-0">
+    <Card as="li" className="flex min-w-0 flex-col">
       <CardHeader className="items-start">
-        <CardTitle as="h2" className="max-w-full break-words">
+        {/* Menerima fokus setelah aksi selesai; -1 agar tidak masuk urutan Tab. */}
+        <CardTitle
+          as="h2"
+          ref={titleRef}
+          tabIndex={-1}
+          className="max-w-full rounded-sm break-words focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
           {order.serviceTitle}
         </CardTitle>
         <OrderStatusBadge status={order.status} />
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex-1">
         <dl className="space-y-2 text-sm">
           {rows.map(([label, value]) => (
             <div key={label}>
@@ -196,6 +204,7 @@ function OrderCard({ order }: { order: Order }) {
           ))}
         </dl>
       </CardContent>
+      <OrderCardActions order={order} as={as} titleRef={titleRef} />
     </Card>
   );
 }
