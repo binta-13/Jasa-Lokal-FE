@@ -2,7 +2,7 @@
 // section "provider unggulan" menyusul setelah mock/API ada (JK-07).
 import type { Metadata } from "next";
 
-import { CategoryGrid } from "@/components/features/home/category-grid";
+import { CategoryStreet } from "@/components/features/home/category-street";
 import { ClosingCta } from "@/components/features/home/closing-cta";
 import { Faq } from "@/components/features/home/faq";
 import { Hero } from "@/components/features/home/hero";
@@ -19,7 +19,7 @@ export default function HomePage() {
   return (
     <>
       <Hero />
-      <CategoryGrid />
+      <CategoryStreet />
       <HowItWorks />
       <ValueProps />
       <Faq />

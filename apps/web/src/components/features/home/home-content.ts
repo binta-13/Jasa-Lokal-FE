@@ -2,30 +2,21 @@
 // daftar sementara dan perlu diselaraskan dengan seed kategori (JK-08).
 // Sengaja tanpa angka statistik atau testimoni sampai ada data nyata.
 import type { HomeIconName } from "./home-icons";
+import type { HouseSlug } from "./house-illustrations";
 
-export type HomeCategory = { slug: string; name: string; description: string; icon: HomeIconName };
+export type HomeCategory = { slug: HouseSlug; name: string };
 export type HomeFact = { value: string; label: string };
 export type HomeStep = { title: string; description: string };
 export type HomeValueProp = { icon: HomeIconName; title: string; description: string };
 export type HomeFaq = { question: string; answer: string };
 
 export const categories: HomeCategory[] = [
-  {
-    slug: "kebersihan-rumah",
-    name: "Kebersihan Rumah",
-    description: "Bersih-bersih rumah, kos, dan kantor.",
-    icon: "sparkles",
-  },
-  { slug: "servis-ac", name: "Servis AC", description: "Cuci, isi freon, dan perbaikan AC.", icon: "snowflake" },
-  {
-    slug: "perbaikan-rumah",
-    name: "Perbaikan Rumah",
-    description: "Tukang bangunan, ledeng, listrik, dan cat.",
-    icon: "wrench",
-  },
-  { slug: "elektronik", name: "Elektronik", description: "Servis kulkas, mesin cuci, TV, dan lainnya.", icon: "tv" },
-  { slug: "pindahan", name: "Pindahan", description: "Angkut barang dan bantu pindahan.", icon: "truck" },
-  { slug: "taman", name: "Taman", description: "Potong rumput dan perawatan tanaman.", icon: "leaf" },
+  { slug: "kebersihan-rumah", name: "Kebersihan Rumah" },
+  { slug: "servis-ac", name: "Servis AC" },
+  { slug: "perbaikan-rumah", name: "Perbaikan Rumah" },
+  { slug: "elektronik", name: "Elektronik" },
+  { slug: "pindahan", name: "Pindahan" },
+  { slug: "taman", name: "Taman" },
 ];
 
 // Fakta produk dari desain sistem (docs/kickoff.md), bukan angka pemasaran.
