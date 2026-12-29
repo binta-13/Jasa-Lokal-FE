@@ -11,3 +11,7 @@ export const ORDER_VIEWS: Record<OrderRole, { title: string; description: string
 };
 
 export const orderDetailHref = (as: OrderRole, id: string) => `${ORDER_VIEWS[as].path}/${encodeURIComponent(id)}`;
+
+/** Id bagian ulasan di detail pesanan customer, tujuan tautan "Beri ulasan". */
+export const REVIEW_SECTION_ID = "ulasan";
+export const orderReviewHref = (id: string) => `${orderDetailHref("customer", id)}#${REVIEW_SECTION_ID}`;

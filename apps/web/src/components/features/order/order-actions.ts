@@ -8,7 +8,7 @@ const ACTIONS: Record<OrderStatus, Record<OrderRole, readonly OrderAction[]>> = 
   PAID: { customer: ["CANCEL"], provider: ["ACCEPT", "REJECT"] },
   ACCEPTED: { customer: ["CANCEL"], provider: ["START", "CANCEL"] },
   IN_PROGRESS: { customer: ["CANCEL"], provider: ["COMPLETE", "CANCEL"] },
-  // "Beri ulasan" untuk customer menyusul di JK-37.
+  // "Beri ulasan" untuk customer bukan transisi: berupa tautan di OrderCard.
   COMPLETED: { customer: NONE, provider: NONE },
   REVIEWED: { customer: NONE, provider: NONE },
   REJECTED: { customer: NONE, provider: NONE },

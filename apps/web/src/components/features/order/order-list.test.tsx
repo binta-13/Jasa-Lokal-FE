@@ -106,6 +106,19 @@ describe("OrderList", () => {
     expect(link).toHaveAttribute("href", href);
   });
 
+  it("Beri ulasan hanya untuk customer pada pesanan COMPLETED", async () => {
+    mockOrders([order(1, { status: "COMPLETED" }), order(2, { status: "REVIEWED" }), order(3, { status: "PAID" })]);
+    const { unmount } = renderWithClient(<OrderList as="customer" page={1} />);
+    const link = await screen.findByRole("link", { name: /^Beri ulasan/ });
+    expect(link).toHaveAccessibleName("Beri ulasan untuk pesanan Layanan 1, Rabu, 23 Desember 2026 pukul 10.00 WIB");
+    expect(link).toHaveAttribute("href", "/dashboard/pesanan/o-1#ulasan");
+
+    unmount();
+    renderWithClient(<OrderList as="provider" page={1} />);
+    await screen.findByRole("heading", { name: "Layanan 1" });
+    expect(screen.queryByRole("link", { name: /^Beri ulasan/ })).not.toBeInTheDocument();
+  });
+
   it("menonaktifkan Berikutnya di halaman terakhir", async () => {
     mockOrders([order(1)], 21);
     renderWithClient(<OrderList as="customer" page={2} />);

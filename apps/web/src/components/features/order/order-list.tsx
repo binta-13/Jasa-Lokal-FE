@@ -8,20 +8,23 @@ import { Button, buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { useOrders, type Order, type OrderRole, type OrdersPage } from "@/lib/api/order";
+import { useOrders, type Order, type OrderRole, type OrderStatus, type OrdersPage } from "@/lib/api/order";
 import { useMyProvider } from "@/lib/api/provider";
 import { cn } from "@/lib/utils/cn";
 import { formatDateTime, formatRupiah } from "@/lib/utils/format";
 
 import { OrderCardActions } from "./order-card-actions";
 import { OrderStatusBadge } from "./order-status-badge";
-import { ORDER_VIEWS, orderDetailHref } from "./order-views";
+import { ORDER_VIEWS, orderDetailHref, orderReviewHref } from "./order-views";
 
 const REFRESHING = "Memuat ulang pesanan…";
 const REFRESH_FAILED = "Gagal memuat data terbaru.";
 
 const hrefFor = (as: OrderRole, page: number) =>
   page > 1 ? `${ORDER_VIEWS[as].path}?page=${page}` : ORDER_VIEWS[as].path;
+const cardLinkClass =
+  "text-sm font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+const REVIEW_STATUS: OrderStatus = "COMPLETED";
 const totalPagesOf = ({ total, pageSize }: OrdersPage) => Math.ceil(total / pageSize);
 
 /** Daftar pesanan beserta aksinya. `page` dari URL, diparse di server page. */
@@ -165,6 +168,7 @@ function ProviderEmpty() {
 }
 
 function OrderCard({ order, as }: { order: Order; as: OrderRole }) {
+  const orderName = `${order.serviceTitle}, ${formatDateTime(order.scheduledAt)}`;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const rows: [string, string][] = [
     ["Jadwal", formatDateTime(order.scheduledAt)],
@@ -196,13 +200,24 @@ function OrderCard({ order, as }: { order: Order; as: OrderRole }) {
             </div>
           ))}
         </dl>
-        <Link
-          href={orderDetailHref(as, order.orderId)}
-          aria-label={`Lihat detail pesanan ${order.serviceTitle}, ${formatDateTime(order.scheduledAt)}`}
-          className="mt-4 inline-block text-sm font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Lihat detail
-        </Link>
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+          <Link
+            href={orderDetailHref(as, order.orderId)}
+            aria-label={`Lihat detail pesanan ${orderName}`}
+            className={cardLinkClass}
+          >
+            Lihat detail
+          </Link>
+          {as === "customer" && order.status === REVIEW_STATUS && (
+            <Link
+              href={orderReviewHref(order.orderId)}
+              aria-label={`Beri ulasan untuk pesanan ${orderName}`}
+              className={cardLinkClass}
+            >
+              Beri ulasan
+            </Link>
+          )}
+        </div>
       </CardContent>
       <OrderCardActions order={order} as={as} titleRef={titleRef} />
     </Card>
