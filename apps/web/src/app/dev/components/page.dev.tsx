@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const buttonVariants: ButtonVariant[] = ["primary", "secondary", "outline", "ghost", "destructive"];
+const buttonVariants: ButtonVariant[] = ["primary", "secondary", "outline", "ghost", "destructive", "highlight"];
 const sizes: ButtonSize[] = ["sm", "md", "lg"];
 const cityOptions = [
   { value: "jakarta", label: "Jakarta" },

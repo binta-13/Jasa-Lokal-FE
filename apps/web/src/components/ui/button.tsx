@@ -2,8 +2,9 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils/cn";
 
-export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "destructive";
+export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "destructive" | "highlight";
 export type ButtonSize = "sm" | "md" | "lg";
+export type ButtonShape = "rounded" | "pill";
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
@@ -11,6 +12,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   outline: "border border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground",
   ghost: "text-foreground hover:bg-accent hover:text-accent-foreground",
   destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+  highlight: "bg-sun text-sun-foreground hover:bg-sun/90",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -19,9 +21,15 @@ const sizeClasses: Record<ButtonSize, string> = {
   lg: "h-12 gap-2 px-6 text-base",
 };
 
+const shapeClasses: Record<ButtonShape, string> = {
+  rounded: "rounded-md",
+  pill: "rounded-full",
+};
+
 export type ButtonProps = ComponentProps<"button"> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  shape?: ButtonShape;
   /** Menampilkan spinner, menonaktifkan tombol, dan menjaga lebar tombol tetap. */
   loading?: boolean;
 };
@@ -33,15 +41,17 @@ export type ButtonProps = ComponentProps<"button"> & {
 export function buttonClassName({
   variant = "primary",
   size = "md",
+  shape = "rounded",
   className,
-}: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}): string {
+}: { variant?: ButtonVariant; size?: ButtonSize; shape?: ButtonShape; className?: string } = {}): string {
   return cn(
-    "relative inline-flex items-center justify-center rounded-md font-medium whitespace-nowrap",
+    "relative inline-flex items-center justify-center font-medium whitespace-nowrap",
     "ring-offset-background transition-colors",
     "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
     "disabled:pointer-events-none disabled:opacity-50",
     variantClasses[variant],
     sizeClasses[size],
+    shapeClasses[shape],
     className,
   );
 }
@@ -49,6 +59,7 @@ export function buttonClassName({
 export function Button({
   variant = "primary",
   size = "md",
+  shape = "rounded",
   loading = false,
   disabled,
   type = "button",
@@ -61,7 +72,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={buttonClassName({ variant, size, className })}
+      className={buttonClassName({ variant, size, shape, className })}
       {...props}
     >
       {loading && (
