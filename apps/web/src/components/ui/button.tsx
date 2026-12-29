@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils/cn";
 
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "destructive" | "highlight";
 export type ButtonSize = "sm" | "md" | "lg";
-export type ButtonShape = "rounded" | "pill";
+export type ButtonShape = "rounded" | "soft" | "pill";
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
@@ -23,6 +23,7 @@ const sizeClasses: Record<ButtonSize, string> = {
 
 const shapeClasses: Record<ButtonShape, string> = {
   rounded: "rounded-md",
+  soft: "rounded-2xl",
   pill: "rounded-full",
 };
 

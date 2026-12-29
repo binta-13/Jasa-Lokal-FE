@@ -9,12 +9,23 @@ export const fieldSizeClasses: Record<FieldSize, string> = {
   lg: "h-12 px-4 text-base",
 };
 
-export const fieldBaseClasses =
-  "w-full rounded-md border border-input bg-background text-foreground ring-offset-background " +
+export type FieldShape = "rounded" | "soft";
+
+const fieldShapeClasses: Record<FieldShape, string> = {
+  rounded: "rounded-md border",
+  soft: "rounded-2xl border-2",
+};
+
+const commonClasses =
+  "w-full border-input bg-background text-foreground ring-offset-background " +
   "placeholder:text-muted-foreground " +
   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 " +
   "disabled:cursor-not-allowed disabled:opacity-50 " +
   "aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive";
+
+export const getFieldClasses = (shape: FieldShape = "rounded") => `${commonClasses} ${fieldShapeClasses[shape]}`;
+
+export const fieldBaseClasses = getFieldClasses();
 
 /** Id elemen pesan, dan aria-describedby yang menunjuk pesan yang sedang tampil. */
 export function getFieldDescription(

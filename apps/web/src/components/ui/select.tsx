@@ -2,7 +2,13 @@ import { useId, type ComponentProps } from "react";
 
 import { cn } from "@/lib/utils/cn";
 
-import { fieldBaseClasses, fieldSizeClasses, getFieldDescription, type FieldSize } from "./field-styles";
+import {
+  fieldSizeClasses,
+  getFieldClasses,
+  getFieldDescription,
+  type FieldShape,
+  type FieldSize,
+} from "./field-styles";
 
 export type SelectOption = {
   value: string;
@@ -19,6 +25,7 @@ export type SelectProps = Omit<ComponentProps<"select">, "size" | "children" | "
   /** Pesan error. Bila ada, menggantikan helperText dan menandai select aria-invalid. */
   error?: string;
   size?: FieldSize;
+  shape?: FieldShape;
 };
 
 /**
@@ -33,6 +40,7 @@ export function Select({
   helperText,
   error,
   size = "md",
+  shape,
   id,
   required,
   className,
@@ -74,7 +82,7 @@ export function Select({
           defaultValue={resolvedDefaultValue}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={cn(fieldBaseClasses, fieldSizeClasses[size], "appearance-none pr-10")}
+          className={cn(getFieldClasses(shape), fieldSizeClasses[size], "appearance-none pr-10")}
           {...props}
         >
           {placeholder !== undefined && (

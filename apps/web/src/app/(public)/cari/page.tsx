@@ -63,14 +63,19 @@ export default async function CariPage({ searchParams }: PageProps) {
   if (categories) queryClient.setQueryData(providerCategoriesQueryOptions().queryKey, categories);
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Cari Jasa</h1>
-        <p className="text-muted-foreground">Provider lokal yang sudah diverifikasi JasaKita.</p>
+    <>
+      <div className="bg-sky text-sky-foreground">
+        <div className="mx-auto max-w-6xl space-y-2 px-4 pt-5 pb-24 sm:px-6 md:pt-10">
+          <h1 className="text-4xl leading-tight font-extrabold tracking-tighter md:text-6xl">Siapa yang Anda cari?</h1>
+          <p className="text-muted-foreground md:text-lg">Provider lokal yang sudah diverifikasi JasaKita.</p>
+        </div>
       </div>
-      <HydrationBoundary state={dehydrate(queryClient)}>
-        <ProviderSearch filters={filters} />
-      </HydrationBoundary>
-    </div>
+      {/* Panel pencarian menumpang di tepi bawah latar langit. */}
+      <div className="mx-auto -mt-16 w-full max-w-6xl px-4 pb-16 sm:px-6 md:pb-24">
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <ProviderSearch filters={filters} />
+        </HydrationBoundary>
+      </div>
+    </>
   );
 }

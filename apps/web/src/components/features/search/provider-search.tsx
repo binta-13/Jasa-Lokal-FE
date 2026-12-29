@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 
-import { CardsSkeleton } from "@/components/features/dashboard/query-state";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -15,35 +14,22 @@ import {
   toProviderQueryString,
   useProviderCategories,
   useProviders,
-  type ProviderCategoryOption,
   type ProviderFilters,
 } from "@/lib/api/provider-directory";
 import { cn } from "@/lib/utils/cn";
 
+import { CategoryChips } from "./category-chips";
 import { ProviderCard } from "./provider-card";
+import { searchHref } from "./search-href";
+import { RESULTS_GRID, SearchSkeleton } from "./search-skeleton";
 
 const SORT_OPTIONS = [
-  { value: "rating", label: "Rating tertinggi" },
+  { value: "rating", label: "Rating" },
   { value: "newest", label: "Terbaru" },
 ];
 
-/** Opsi kategori. Slug dari URL yang tidak dikenal BE (mis. link lama) tetap ditampilkan apa adanya. */
-function toCategoryOptions(categories: ProviderCategoryOption[] | undefined, current: string | undefined) {
-  const options = [
-    { value: "", label: "Semua kategori" },
-    ...(categories ?? []).map((category) => ({
-      value: category.slug,
-      label: `${category.name} (${category.providerCount})`,
-    })),
-  ];
-  if (current && !options.some((option) => option.value === current)) options.push({ value: current, label: current });
-  return options;
-}
-
-const hrefFor = (filters: ProviderFilters) => {
-  const qs = toProviderQueryString(filters);
-  return qs ? `/cari?${qs}` : "/cari";
-};
+/** Area ketuk minimal 44px untuk tombol di hasil pencarian. */
+const TAP_TARGET = "min-h-11";
 
 /** Filter dan hasil pencarian provider. `filters` dari URL (diparse di server page). */
 export function ProviderSearch({ filters }: { filters: ProviderFilters }) {
@@ -56,32 +42,46 @@ export function ProviderSearch({ filters }: { filters: ProviderFilters }) {
     const form = new FormData(event.currentTarget);
     const raw = Object.fromEntries([...form.entries()].map(([key, value]) => [key, String(value)]));
     // Filter baru selalu mulai dari halaman 1.
-    router.push(hrefFor({ ...parseProviderFilters(raw), page: 1 }));
+    router.push(searchHref({ ...parseProviderFilters(raw), page: 1 }));
   };
 
   return (
-    <div className="space-y-6">
+    <div className="relative space-y-6">
       {/* key: form diisi ulang dari URL saat filter berubah lewat navigasi (mis. tombol back). */}
       <form
-        // isSuccess ikut di key: defaultValue select hanya berlaku saat mount, jadi form dibuat
-        // ulang sekali bila opsi kategori baru tersedia setelah render pertama (SSR gagal).
-        key={`${toProviderQueryString(filters)}|${categories.isSuccess}`}
+        key={toProviderQueryString(filters)}
         role="search"
         aria-label="Cari provider"
         onSubmit={onSubmit}
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end"
+        className="grid grid-cols-2 items-end gap-3 rounded-3xl bg-background p-4 shadow-lg md:gap-4 md:p-6 lg:grid-cols-[2fr_1fr_1fr_auto]"
       >
-        <Input label="Kata kunci" name="q" type="search" placeholder="Nama atau keahlian" defaultValue={filters.q} />
-        <Input label="Kota" name="city" placeholder="Contoh: Bandung" defaultValue={filters.city} />
-        <Select
-          label="Kategori"
-          name="category"
-          options={toCategoryOptions(categories.data, filters.category)}
-          defaultValue={filters.category ?? ""}
+        {/* Kategori dipilih lewat chip; ikut dikirim agar pencarian baru tidak melepasnya. */}
+        {filters.category && <input type="hidden" name="category" value={filters.category} />}
+        <Input
+          label="Kata kunci"
+          name="q"
+          type="search"
+          placeholder="Nama atau keahlian"
+          defaultValue={filters.q}
+          size="lg"
+          shape="soft"
+          className="col-span-2 lg:col-span-1"
         />
-        <Select label="Urutkan" name="sort" options={SORT_OPTIONS} defaultValue={filters.sort} />
-        <Button type="submit">Cari</Button>
+        <Input label="Kota" name="city" placeholder="Bandung" defaultValue={filters.city} size="lg" shape="soft" />
+        <Select
+          label="Urutkan"
+          name="sort"
+          options={SORT_OPTIONS}
+          defaultValue={filters.sort}
+          size="lg"
+          shape="soft"
+        />
+        <Button type="submit" size="lg" shape="soft" className="col-span-2 lg:col-span-1">
+          Cari
+        </Button>
       </form>
+
+      <CategoryChips filters={filters} categories={categories.data} loading={categories.isPending} />
 
       {/* Selalu ter-render agar perubahannya diumumkan screen reader: skeleton, empty state,
           dan daftar hasil di bawahnya saling menggantikan sehingga tidak bisa jadi region live. */}
@@ -104,8 +104,10 @@ function resultsStatus({ page }: ProviderFilters, query: ReturnType<typeof usePr
 }
 
 function Results({ filters, query }: { filters: ProviderFilters; query: ReturnType<typeof useProviders> }) {
-  if (query.isPending) return <CardsSkeleton count={6} />;
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  if (query.isPending) return <SearchSkeleton />;
+  if (query.isError) return (
+    <ErrorState error={query.error} onRetry={() => void query.refetch()} actionClassName={TAP_TARGET} />
+  );
 
   const { data, meta } = query.data;
   const hasFilter = Boolean(filters.q || filters.city || filters.category);
@@ -118,7 +120,7 @@ function Results({ filters, query }: { filters: ProviderFilters; query: ReturnTy
           title="Halaman tidak ditemukan"
           description={`Hasil pencarian ini hanya ${meta.totalPages} halaman.`}
           action={
-            <Link href={hrefFor({ ...filters, page: 1 })} className={buttonClassName({ size: "sm" })}>
+            <Link href={searchHref({ ...filters, page: 1 })} className={buttonClassName({ className: TAP_TARGET })}>
               Ke halaman pertama
             </Link>
           }
@@ -131,7 +133,7 @@ function Results({ filters, query }: { filters: ProviderFilters; query: ReturnTy
         description={hasFilter ? "Coba kata kunci lain, atau kosongkan filter kota dan kategori." : "Belum ada provider terverifikasi."}
         action={
           hasFilter ? (
-            <Link href="/cari" className={buttonClassName({ variant: "outline", size: "sm" })}>
+            <Link href="/cari" className={buttonClassName({ variant: "outline", className: TAP_TARGET })}>
               Hapus filter
             </Link>
           ) : undefined
@@ -142,10 +144,10 @@ function Results({ filters, query }: { filters: ProviderFilters; query: ReturnTy
 
   return (
     <section aria-labelledby="hasil-title" className={cn("space-y-4", query.isPlaceholderData && "opacity-85")}>
-      <h2 id="hasil-title" className="text-sm text-muted-foreground">
+      <h2 id="hasil-title" className="text-xl font-extrabold tracking-tight">
         {meta.total} provider ditemukan
       </h2>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className={RESULTS_GRID}>
         {data.map((provider) => (
           <ProviderCard key={provider.id} provider={provider} />
         ))}
@@ -157,13 +159,13 @@ function Results({ filters, query }: { filters: ProviderFilters; query: ReturnTy
 
 function Pagination({ filters, totalPages }: { filters: ProviderFilters; totalPages: number }) {
   const { page } = filters;
-  const linkClass = buttonClassName({ variant: "outline", size: "sm" });
+  const linkClass = buttonClassName({ variant: "outline", size: "sm", className: TAP_TARGET });
   const disabledClass = cn(linkClass, "pointer-events-none opacity-50");
 
   return (
-    <nav aria-label="Halaman hasil" className="flex items-center justify-between gap-3">
+    <nav aria-label="Halaman hasil" className="flex items-center justify-between gap-2">
       {page > 1 ? (
-        <Link href={hrefFor({ ...filters, page: page - 1 })} className={linkClass} rel="prev">
+        <Link href={searchHref({ ...filters, page: page - 1 })} className={linkClass} rel="prev">
           Sebelumnya
         </Link>
       ) : (
@@ -171,11 +173,11 @@ function Pagination({ filters, totalPages }: { filters: ProviderFilters; totalPa
           Sebelumnya
         </span>
       )}
-      <p className="text-sm text-muted-foreground">
+      <p className="text-center text-sm text-muted-foreground">
         Halaman {page} dari {totalPages}
       </p>
       {page < totalPages ? (
-        <Link href={hrefFor({ ...filters, page: page + 1 })} className={linkClass} rel="next">
+        <Link href={searchHref({ ...filters, page: page + 1 })} className={linkClass} rel="next">
           Berikutnya
         </Link>
       ) : (

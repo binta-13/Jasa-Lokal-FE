@@ -30,6 +30,8 @@ const provider = (n: number, ratingCount = 10) => ({
 const resultsStatus = () =>
   screen.getAllByRole("status").find((element) => element.tagName === "P") as HTMLElement;
 const notStatus = ":not([role=status])";
+const chips = () => screen.getByRole("navigation", { name: "Kategori" });
+const chip = async (name: string) => within(chips()).findByRole("link", { name });
 
 const categoryOptions = [
   { id: "c-1", name: "Kebersihan", slug: "kebersihan", providerCount: 3 },
@@ -87,26 +89,66 @@ describe("ProviderSearch", () => {
     );
   });
 
-  it("memilih kategori dari daftar BE beserta jumlah provider", async () => {
-    mockList([provider(1)], { page: 1, total: 1, totalPages: 1 });
-    renderWithClient(<ProviderSearch filters={{ category: "kebersihan", sort: "rating", page: 1 }} />);
+  it("memilih chip kategori mempertahankan kata kunci, kota, dan urutan, lalu kembali ke halaman 1", async () => {
+    mockList([provider(1)], { page: 3, total: 30, totalPages: 3 });
+    renderWithClient(<ProviderSearch filters={{ q: "ac", city: "Bandung", sort: "newest", page: 3 }} />);
 
-    // Form dibuat ulang saat opsi kategori tersedia, jadi select selalu dicari ulang.
-    await screen.findByRole("option", { name: "Kebersihan (3)" });
-    expect(screen.getByRole("combobox", { name: "Kategori" })).toHaveValue("kebersihan");
-
-    fireEvent.change(screen.getByRole("combobox", { name: "Kategori" }), { target: { value: "cuci-sofa-kasur" } });
-    fireEvent.click(screen.getByRole("button", { name: "Cari" }));
-    expect(push).toHaveBeenCalledWith("/cari?category=cuci-sofa-kasur");
+    expect(await chip("Kebersihan (3)")).toHaveAttribute(
+      "href",
+      "/cari?q=ac&city=Bandung&category=kebersihan&sort=newest",
+    );
+    expect(await chip("Cuci Sofa & Kasur (1)")).not.toHaveAttribute("aria-current");
   });
 
-  it("tetap menampilkan slug kategori lama yang tidak dikenal BE", async () => {
+  it("menandai chip aktif dan melepasnya tanpa mengubah filter lain", async () => {
+    mockList([provider(1)], { page: 2, total: 13, totalPages: 2 });
+    renderWithClient(
+      <ProviderSearch filters={{ q: "ac", city: "Bandung", category: "kebersihan", sort: "newest", page: 2 }} />,
+    );
+
+    // Nama tautan menjelaskan aksinya, jadi status aktif tidak hanya dibedakan warna.
+    const active = await chip("Kebersihan (3), hapus filter");
+    expect(active).toHaveAttribute("aria-current", "true");
+    expect(active).toHaveAttribute("href", "/cari?q=ac&city=Bandung&sort=newest");
+    expect(chips().querySelectorAll("[aria-current]")).toHaveLength(1);
+    expect(await chip("Cuci Sofa & Kasur (1)")).toHaveAttribute(
+      "href",
+      "/cari?q=ac&city=Bandung&category=cuci-sofa-kasur&sort=newest",
+    );
+  });
+
+  it("mengirim form mempertahankan kategori yang sedang aktif", async () => {
+    mockList([provider(1)], { page: 2, total: 13, totalPages: 2 });
+    renderWithClient(<ProviderSearch filters={{ category: "kebersihan", sort: "rating", page: 2 }} />);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Kata kunci" }), { target: { value: "sofa" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cari" }));
+    expect(push).toHaveBeenCalledWith("/cari?q=sofa&category=kebersihan");
+  });
+
+  it.each(["servis-ac", "constructor"])("tetap menampilkan slug %s yang tidak dikenal BE agar bisa dilepas", async (slug) => {
     mockList([], { page: 1, total: 0, totalPages: 0 });
-    renderWithClient(<ProviderSearch filters={{ category: "servis-ac", sort: "rating", page: 1 }} />);
+    renderWithClient(<ProviderSearch filters={{ q: "ac", category: slug, sort: "rating", page: 1 }} />);
 
     expect(await screen.findByText("Provider tidak ditemukan", { selector: notStatus })).toBeInTheDocument();
-    await screen.findByRole("option", { name: "Kebersihan (3)" });
-    expect(screen.getByRole("combobox", { name: "Kategori" })).toHaveValue("servis-ac");
+    await chip("Kebersihan (3)");
+    const active = await chip(`${slug}, hapus filter`);
+    expect(active).toHaveAttribute("aria-current", "true");
+    expect(active).toHaveAttribute("href", "/cari?q=ac");
+  });
+
+  it("tetap menampilkan hasil dan form bila daftar kategori gagal dimuat", async () => {
+    mockList([provider(1)], { page: 1, total: 1, totalPages: 1 });
+    server.use(http.get(`${API}/provider/categories`, () => fail(500, "INTERNAL_ERROR", "Gagal")));
+    renderWithClient(<ProviderSearch filters={{ category: "kebersihan", sort: "rating", page: 1 }} />);
+
+    expect(await screen.findByRole("link", { name: "Provider 1" })).toBeInTheDocument();
+    expect(await chip("kebersihan, hapus filter")).toHaveAttribute("href", "/cari");
+    expect(screen.queryByRole("button", { name: "Coba lagi" })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Kota" }), { target: { value: "Jakarta" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cari" }));
+    expect(push).toHaveBeenCalledWith("/cari?city=Jakarta&category=kebersihan");
   });
 
   it("mengirim filter baru ke URL dan kembali ke halaman 1", async () => {
