@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+# PR: commit baru membatalkan run lama. Push: run_id membuat grup selalu unik, jadi run di
+# main/develop tidak pernah dibatalkan, termasuk yang masih antre.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  ci-web:
+    # Dipakai sebagai syarat merge. Bila diganti, perbarui juga aturan branch di GitHub.
+    name: ci-web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Versi pnpm dibaca dari "packageManager" di package.json.
+      - name: Setup pnpm dan Node.js
+        uses: pnpm/setup@v3
+        with:
+          runtime: node@24
+          cache: true
+          install: false
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      # Sengaja tanpa NEXT_PUBLIC_API_URL: build tidak boleh bergantung pada BE.
+      - name: Build
+        run: pnpm build
