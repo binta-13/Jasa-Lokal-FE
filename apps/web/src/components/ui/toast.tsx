@@ -43,7 +43,7 @@ const MAX_VISIBLE = 3;
 const DEFAULT_DURATION = 5000;
 
 const variantClasses: Record<ToastVariant, string> = {
-  info: "border-l-primary",
+  info: "border-l-foreground", // bukan merah: primary kini merah dan mudah terbaca sebagai error
   success: "border-l-success",
   warning: "border-l-warning",
   error: "border-l-destructive",
