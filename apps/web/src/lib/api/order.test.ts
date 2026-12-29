@@ -9,11 +9,14 @@ import { server } from "@/mocks/server";
 import { AUTH_TIMEOUT_MS } from "./client";
 import {
   createOrder,
+  fetchOrder,
   fetchOrders,
+  isOrderUnavailableError,
   ORDER_STATUSES,
   orderStatusLabel,
   TRANSITION_TIMEOUT_MS,
   transitionOrder,
+  useOrder,
   useOrders,
   useTransitionOrder,
   type OrdersPage,
@@ -134,6 +137,55 @@ describe("fetchOrders", () => {
   it("meta tanpa total ditolak sebagai INVALID_RESPONSE", async () => {
     server.use(http.get(URL_ORDERS, () => listResponse([], { total: undefined })));
     await expect(fetchOrders("customer", 1)).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  });
+});
+
+describe("fetchOrder", () => {
+  it("mengembalikan pesanan beserta customerId", async () => {
+    server.use(http.get(`${URL_ORDERS}/${ORDER_ID}`, () => updated("DISPUTED")));
+    await expect(fetchOrder(ORDER_ID)).resolves.toMatchObject({
+      orderId: ORDER_ID,
+      customerId: "u-1",
+      status: "DISPUTED",
+    });
+  });
+
+  it.each(["abc", "", `${ORDER_ID}/transitions`])("id tidak valid %j ditolak tanpa memanggil BE", async (id) => {
+    let requests = 0;
+    server.use(
+      http.get("*", () => {
+        requests += 1;
+        return updated("PAID");
+      }),
+    );
+    const error: unknown = await fetchOrder(id).catch((reason: unknown) => reason);
+    expect(error).toMatchObject({ code: "ORDER_NOT_FOUND", status: 404 });
+    expect(isOrderUnavailableError(error)).toBe(true);
+    expect(requests).toBe(0);
+  });
+});
+
+describe("useOrder", () => {
+  it.each([
+    [403, "FORBIDDEN", 1],
+    [404, "NOT_FOUND", 1],
+    [503, "UPSTREAM_UNAVAILABLE", 2],
+  ])("error %i %s: BE dipanggil %i kali", async (status, code, expected) => {
+    let requests = 0;
+    server.use(
+      http.get(`${URL_ORDERS}/${ORDER_ID}`, () => {
+        requests += 1;
+        return failed(status, code);
+      }),
+    );
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
+    const { result } = renderHook(() => useOrder(ORDER_ID), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client: queryClient }, children),
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toMatchObject({ code, status });
+    expect(requests).toBe(expected);
   });
 });
 

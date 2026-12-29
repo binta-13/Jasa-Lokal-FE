@@ -20,6 +20,7 @@ export const queryKeys = {
     /** Prefix semua daftar pesanan (tiap `as` dan `page`), untuk invalidasi. */
     lists: ["order", "list"] as const,
     list: (as: OrderRole, page: number) => ["order", "list", { as, page }] as const,
+    detail: (id: string) => ["order", "detail", id] as const,
   },
   provider: {
     me: ["provider", "me"] as const,
