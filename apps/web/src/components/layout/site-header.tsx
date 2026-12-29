@@ -11,7 +11,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b bg-background">
       <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" className="rounded-md text-lg font-bold text-foreground">
-          JasaKita
+          Jasa<span className="text-primary">Kita</span>
         </Link>
 
         <nav aria-label="Utama" className="hidden md:block">
