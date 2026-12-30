@@ -7,7 +7,7 @@ type PageHeadingProps = {
   titleRef?: RefObject<HTMLHeadingElement | null>;
 };
 
-/** Judul halaman dasbor. */
+/** Judul halaman dasbor dan halaman pesan. */
 export function PageHeading({ title, description, titleRef }: PageHeadingProps) {
   return (
     <div className="space-y-1.5">

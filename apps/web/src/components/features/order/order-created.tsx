@@ -31,7 +31,7 @@ export function OrderCreated({ order }: { order: CreatedOrder }) {
   if (order.notes) rows.splice(4, 0, ["Catatan", order.notes]);
 
   return (
-    <section aria-labelledby="pesanan-dibuat-title" className="space-y-6">
+    <section aria-labelledby="pesanan-dibuat-title" className="max-w-2xl space-y-6">
       <div className="space-y-1">
         <h2
           id="pesanan-dibuat-title"

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { SessionGate } from "@/components/features/dashboard/session-gate";
 import { OrderPage } from "@/components/features/order/order-page";
+import { PageHeading } from "@/components/layout/page-heading";
 import { isServiceId } from "@/lib/api/catalog";
 
 export const metadata: Metadata = {
@@ -24,17 +25,21 @@ export default async function OrderServicePage({ params }: PageProps) {
   if (!isServiceId(id)) notFound();
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-8 sm:px-6">
-      <Link
-        href={`/layanan/${encodeURIComponent(id)}`}
-        className="inline-block text-sm font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span aria-hidden="true">← </span>Kembali ke detail layanan
-      </Link>
-      <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Pesan layanan</h1>
-      <SessionGate>
-        <OrderPage id={id} />
-      </SessionGate>
+    <div className="min-h-dvh bg-sky text-sky-foreground">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 pt-1.5 pb-11 sm:px-6 md:space-y-7 md:pt-6 md:pb-22">
+        <div>
+          <Link
+            href={`/layanan/${encodeURIComponent(id)}`}
+            className="inline-flex min-h-11 items-center rounded-sm text-sm font-bold underline underline-offset-4 hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Kembali ke detail layanan
+          </Link>
+          <PageHeading title="Pesan layanan" />
+        </div>
+        <SessionGate>
+          <OrderPage id={id} />
+        </SessionGate>
+      </div>
     </div>
   );
 }
