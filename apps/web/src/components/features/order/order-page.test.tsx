@@ -241,6 +241,23 @@ describe("OrderPage", () => {
     expect(screen.queryByRole("button", { name: "Kirim pesanan" })).not.toBeInTheDocument();
   });
 
+  it("layar sukses memakai nilai dari respons BE, bukan isian form", async () => {
+    await renderForm();
+    const scheduledAt = new Date(2026, 11, 24, 13, 0).toISOString();
+    mockCreateOrder(() =>
+      created({ ...createdOrder, address: "Alamat dari BE", notes: "Catatan dari BE", totalPrice: 65000, scheduledAt }),
+    );
+    fill({ notes: "Lantai 2" });
+    fireEvent.click(submitButton());
+
+    expect(await screen.findByText("Alamat dari BE")).toBeInTheDocument();
+    expect(screen.getByText("Catatan dari BE")).toBeInTheDocument();
+    expect(screen.getByText("Rp 65.000")).toBeInTheDocument();
+    expect(screen.getByText(formatDateTime(scheduledAt))).toBeInTheDocument();
+    expect(screen.queryByText(/Jl. Merdeka/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Lantai 2")).not.toBeInTheDocument();
+  });
+
   it("tidak mengirim key notes bila catatan kosong", async () => {
     await renderForm();
     const bodies = mockCreateOrder();
