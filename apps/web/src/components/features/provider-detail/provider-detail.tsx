@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { CardsSkeleton } from "@/components/features/dashboard/query-state";
 import { CategoryIcon } from "@/components/features/stall/category-icon";
+import { CategoryPill } from "@/components/features/stall/category-pill";
 import { categoryTone, FALLBACK_TONE } from "@/components/features/stall/category-tone";
 import { initials } from "@/components/features/stall/initials";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -92,13 +93,7 @@ function ProviderHeader({ provider }: { provider: PublicProvider }) {
           <ul aria-label="Kategori" className="flex flex-wrap gap-2 pt-1">
             {categories.map((category) => (
               <li key={category.id} className="min-w-0">
-                {/* Jarak putih di cincin fokus: merah saja tidak terlihat di papan merah. */}
-                <Link
-                  href={`/cari?category=${encodeURIComponent(category.slug)}`}
-                  className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4.5 py-1 text-sm font-bold text-secondary-foreground underline-offset-4 ring-offset-background hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {category.name}
-                </Link>
+                <CategoryPill name={category.name} slug={category.slug} />
               </li>
             ))}
           </ul>

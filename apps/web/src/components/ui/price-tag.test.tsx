@@ -17,4 +17,12 @@ describe("PriceTag", () => {
     render(<PriceTag price={999_999_999_999} priceType="FIXED" />);
     expect(screen.getByText("Rp 999.999.999.999")).toHaveClass("text-base");
   });
+
+  it.each([
+    [999_000, "Rp 999.000", "text-4xl"],
+    [1_000_000, "Rp 1.000.000", "text-2xl"],
+  ])("ukuran lg: %i ditulis dengan huruf yang muat di HP", (price, text, className) => {
+    render(<PriceTag price={price} priceType="FIXED" size="lg" />);
+    expect(screen.getByText(text)).toHaveClass(className);
+  });
 });

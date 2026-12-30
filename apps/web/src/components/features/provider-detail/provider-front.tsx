@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { WideAwning } from "@/components/features/stall/stall";
 import { cn } from "@/lib/utils/cn";
 
-/** Judul bagian di halaman profil. */
+/** Judul bagian di halaman profil dan detail layanan. */
 export const SECTION_TITLE = "text-2xl leading-tight font-extrabold tracking-tight md:text-4xl";
-/** Lebar dan jarak isi di bawah papan depan. */
+/** Lebar dan jarak isi di bawah papan depan atau latar langit. */
 export const PROFILE_BODY = "mx-auto max-w-6xl space-y-10 px-4 pt-7 pb-14 sm:px-6 md:space-y-16 md:pt-14 md:pb-24";
 
 /** Papan depan warung di atas latar langit, dipakai profil dan skeleton-nya. Di HP selebar layar. */
