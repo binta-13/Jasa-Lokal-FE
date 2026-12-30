@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Motorbike } from "@/components/features/street/scenery";
 import type { OrderStatus } from "@/lib/api/order";
 import { cn } from "@/lib/utils/cn";
 import { formatDateTime } from "@/lib/utils/format";
@@ -42,70 +42,124 @@ const STATE_TEXTS: Record<TimelineStepState, string> = {
   upcoming: "Berikutnya",
 };
 
+/** Pesanan berakhir tanpa selesai. */
+const STOPPED_STATUSES: ReadonlySet<string> = new Set<OrderStatus>(["REJECTED", "CANCELLED", "EXPIRED"]);
+
 /**
- * Kartu timeline status pesanan. BE tidak mengirim riwayat status, jadi hanya "Pesanan dibuat"
- * yang punya waktu. Tidak tampil sama sekali bila status belum dikenal FE.
+ * Kartu timeline status pesanan berbentuk jalan. BE tidak mengirim riwayat status, jadi hanya
+ * "Pesanan dibuat" yang punya waktu. Tidak tampil sama sekali bila status belum dikenal FE.
+ *
+ * Mendatar bila isi kartu (bukan layar, karena ada sidebar) minimal 48rem: enam tahap muat di sana.
  */
 export function OrderTimeline({ status, createdAt }: { status: string; createdAt: string }) {
   const steps = getTimelineSteps(status);
   if (!steps) return null;
+  const stopped = STOPPED_STATUSES.has(status);
 
   return (
-    <Card as="section" aria-labelledby="timeline-title">
-      <CardHeader>
-        <CardTitle as="h2" id="timeline-title">
-          Status pesanan
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ol>
-          {steps.map(({ label, state }, index) => (
-            <li
-              key={label}
-              aria-current={state === "current" ? "step" : undefined}
-              className="relative flex gap-3 pb-6 last:pb-0"
-            >
-              {index < steps.length - 1 && (
-                <span aria-hidden="true" className="absolute top-6 bottom-0 left-3 w-px -translate-x-1/2 bg-input" />
-              )}
-              <StepMarker state={state} />
-              <div className="min-w-0 text-sm">
-                <p className={cn("leading-6", state === "current" && "font-semibold", state === "upcoming" && "text-muted-foreground")}>
-                  {label}
-                </p>
-                {index === 0 && (
-                  <time dateTime={createdAt} className="block text-muted-foreground">
-                    {formatDateTime(createdAt)}
-                  </time>
+    <section
+      aria-labelledby="timeline-title"
+      className="@container space-y-5 overflow-hidden rounded-3xl border-2 bg-background p-5 md:p-7"
+    >
+      <h2 id="timeline-title" className="text-xl leading-tight font-extrabold tracking-tight">
+        Status pesanan
+      </h2>
+      <div className="relative @3xl:-mx-7">
+        <Asphalt />
+        <ol className="relative flex flex-col @3xl:flex-row @3xl:px-7">
+          {steps.map(({ label, state }, index) => {
+            const isStop = stopped && state === "current";
+            return (
+              <li
+                key={label}
+                aria-current={state === "current" ? "step" : undefined}
+                className={cn(
+                  "relative flex min-h-19 items-center gap-4.5 @3xl:min-h-0 @3xl:flex-col @3xl:items-start @3xl:gap-4 @3xl:pr-2",
+                  // Lebih lebar karena memuat waktu.
+                  index === 0 ? "@3xl:flex-[1.5]" : "@3xl:flex-1",
                 )}
-                <p className={state === "current" ? "text-muted-foreground" : "sr-only"}>{STATE_TEXTS[state]}</p>
-              </div>
-            </li>
-          ))}
+              >
+                <span
+                  aria-hidden="true"
+                  className="relative flex w-18 shrink-0 items-center justify-center self-stretch @3xl:h-23 @3xl:justify-start @3xl:pt-2"
+                >
+                  {/* Menutup garis jalan: di belakang motor, atau sesudah tanda berhenti. */}
+                  {state === "current" && (
+                    <span
+                      className={cn(
+                        "absolute left-6 w-6 bg-road",
+                        stopped ? "top-1/2 bottom-0 @3xl:top-10 @3xl:left-0 @3xl:h-5 @3xl:w-screen" : "inset-y-3 @3xl:hidden",
+                      )}
+                    />
+                  )}
+                  {state === "current" && !stopped ? (
+                    <Motorbike className="top-1/2 left-1 w-16 -translate-y-1/2 motion-safe:@max-3xl:animate-none @3xl:left-0 @3xl:w-24" />
+                  ) : (
+                    <StepMarker state={state} isStop={isStop} />
+                  )}
+                </span>
+                <div className="min-w-0 py-2 text-sm @3xl:py-0">
+                  <p
+                    className={cn(
+                      "text-base leading-6 wrap-anywhere",
+                      state === "current" ? "font-extrabold" : "font-semibold",
+                      state === "upcoming" && "text-muted-foreground",
+                      isStop && "text-destructive",
+                    )}
+                  >
+                    {label}
+                  </p>
+                  {index === 0 && (
+                    <time dateTime={createdAt} className="block text-muted-foreground">
+                      {formatDateTime(createdAt)}
+                    </time>
+                  )}
+                  <p className={state === "current" ? "text-muted-foreground" : "sr-only"}>
+                    {isStop ? "Pesanan berhenti di sini" : STATE_TEXTS[state]}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
         </ol>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
-/** Bentuknya berbeda per keadaan (centang, titik, lingkaran kosong), tidak hanya warnanya. */
-function StepMarker({ state }: { state: TimelineStepState }) {
+/** Jalan di belakang tanda tahap: tegak di kiri, atau mendatar selebar kartu. */
+function Asphalt() {
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute top-0 left-0 h-full w-18 rounded-3xl bg-road @3xl:h-23 @3xl:w-full @3xl:rounded-none @3xl:border-t-8 @3xl:border-inverse-muted"
+    >
+      <div className="mx-auto h-full w-1 bg-[repeating-linear-gradient(180deg,var(--sun)_0_14px,transparent_14px_28px)] @3xl:hidden" />
+      <div className="absolute inset-x-0 top-1/2 hidden h-1 -translate-y-1/2 bg-[repeating-linear-gradient(90deg,var(--sun)_0_28px,transparent_28px_52px)] @3xl:block" />
+    </div>
+  );
+}
+
+/** Bentuknya berbeda per keadaan (centang, silang, lingkaran kosong), tidak hanya warnanya. */
+function StepMarker({ state, isStop }: { state: TimelineStepState; isStop: boolean }) {
   return (
     <span
-      aria-hidden="true"
       className={cn(
-        "flex size-6 shrink-0 items-center justify-center rounded-full border-2",
-        state === "done" && "border-success bg-success text-success-foreground",
-        state === "current" && "border-secondary",
-        state === "upcoming" && "border-input",
+        "relative grid size-9.5 place-items-center rounded-full border-5 border-background text-background",
+        state === "done" ? "bg-success" : isStop ? "bg-destructive" : "bg-road",
       )}
     >
-      {state === "done" && (
-        <svg viewBox="0 0 24 24" fill="none" className="size-4">
-          <path d="m5 12 5 5 9-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      {state !== "upcoming" && (
+        <svg viewBox="0 0 24 24" fill="none" className="size-5">
+          <path
+            d={isStop ? "m6 6 12 12M18 6 6 18" : "m5 12 5 5 9-10"}
+            stroke="currentColor"
+            strokeWidth="3.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       )}
-      {state === "current" && <span className="size-2.5 rounded-full bg-secondary" />}
     </span>
   );
 }

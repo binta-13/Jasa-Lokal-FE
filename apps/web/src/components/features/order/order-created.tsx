@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 import { buttonClassName } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { DateBox } from "@/components/ui/date-box";
+import { Receipt } from "@/components/ui/receipt";
 import { orderStatusLabel, type CreatedOrder } from "@/lib/api/order";
 import { formatDateTime, formatRupiah } from "@/lib/utils/format";
 
@@ -20,52 +21,61 @@ export function OrderCreated({ order }: { order: CreatedOrder }) {
     headingRef.current?.focus();
   }, []);
 
-  const rows: [string, string][] = [
-    ["Nomor pesanan", order.orderId],
-    ["Layanan", order.serviceTitle],
-    ["Jadwal", formatDateTime(order.scheduledAt)],
-    ["Alamat", order.address],
-    ["Total", formatRupiah(order.totalPrice)],
-    ["Status", orderStatusLabel(order.status)],
-  ];
-  if (order.notes) rows.splice(4, 0, ["Catatan", order.notes]);
-
   return (
-    <section aria-labelledby="pesanan-dibuat-title" className="space-y-6">
-      <div className="space-y-1">
-        <h2
-          id="pesanan-dibuat-title"
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-xl font-semibold text-foreground focus:outline-hidden"
-        >
-          Pesanan berhasil dibuat
-        </h2>
+    <section aria-labelledby="pesanan-dibuat-title" className="mx-auto max-w-2xl space-y-6">
+      <Receipt>
+        <div className="flex items-center gap-4">
+          <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-success">
+            <svg viewBox="0 0 24 24" fill="none" className="size-8 stroke-success-foreground">
+              <path d="m5 12 5 5 9-10" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <h2
+            id="pesanan-dibuat-title"
+            ref={headingRef}
+            tabIndex={-1}
+            className="min-w-0 scroll-mt-24 text-2xl leading-tight font-extrabold tracking-tight focus:outline-hidden md:text-4xl"
+          >
+            Pesanan berhasil dibuat
+          </h2>
+        </div>
         <p className="text-sm text-muted-foreground">Simpan nomor pesanan di bawah sebagai referensi.</p>
-      </div>
-      <Card>
-        <CardContent className="pt-6">
-          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[auto_1fr]">
-            {rows.map(([label, value]) => (
-              <div key={label} className="contents">
-                <dt className="text-sm text-muted-foreground">{label}</dt>
-                <dd className="whitespace-pre-line break-words text-foreground">{value}</dd>
-              </div>
-            ))}
+        <div className="flex gap-4 border-t-2 border-dashed border-input pt-4.5">
+          <DateBox iso={order.scheduledAt} />
+          <dl className="min-w-0 space-y-3">
+            <Row label="Layanan" value={order.serviceTitle} />
+            <Row label="Jadwal" value={formatDateTime(order.scheduledAt)} />
           </dl>
-        </CardContent>
-      </Card>
-      <div className="flex flex-wrap gap-3">
-        <Link href="/dashboard/pesanan" className={buttonClassName()}>
+        </div>
+        <dl className="space-y-3 border-t-2 border-dashed border-input pt-4.5">
+          <Row wide label="Nomor pesanan" value={order.orderId} />
+          <Row wide label="Alamat" value={order.address} />
+          {order.notes && <Row wide label="Catatan" value={order.notes} />}
+          <Row wide label="Total" value={formatRupiah(order.totalPrice)} />
+          <Row wide label="Status" value={orderStatusLabel(order.status)} />
+        </dl>
+      </Receipt>
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+        <Link href="/dashboard/pesanan" className={buttonClassName({ size: "lg", shape: "pill" })}>
           Lihat pesanan saya
         </Link>
-        <Link href="/dashboard" className={buttonClassName({ variant: "outline" })}>
+        <Link href="/dashboard" className={buttonClassName({ variant: "outline", size: "lg", shape: "pill" })}>
           Ke dashboard
         </Link>
-        <Link href="/cari" className={buttonClassName({ variant: "outline" })}>
+        <Link href="/cari" className={buttonClassName({ variant: "outline", size: "lg", shape: "pill" })}>
           Lihat layanan lain
         </Link>
       </div>
     </section>
+  );
+}
+
+/** `wide`: label di kiri dan nilai di kanan mulai layar sedang; selain itu bertumpuk. */
+function Row({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
+  return (
+    <div className={wide ? "sm:grid sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-baseline sm:gap-x-4" : undefined}>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="font-semibold wrap-anywhere whitespace-pre-line">{value}</dd>
+    </div>
   );
 }

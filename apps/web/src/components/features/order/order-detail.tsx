@@ -61,10 +61,8 @@ function Content({ as, id }: { as: OrderRole; id: string }) {
       {order.isError && (
         <ErrorState title="Gagal memuat data terbaru" error={order.error} onRetry={() => void order.refetch()} />
       )}
-      <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
-        <OrderSummary order={order.data} as={as} />
-        <OrderTimeline status={order.data.status} createdAt={order.data.createdAt} />
-      </div>
+      <OrderTimeline status={order.data.status} createdAt={order.data.createdAt} />
+      <OrderSummary order={order.data} as={as} />
       {/* BE hanya melayani ulasan pesanan untuk customer pemiliknya. */}
       {as === "customer" && <OrderReview orderId={order.data.orderId} status={order.data.status} />}
     </>

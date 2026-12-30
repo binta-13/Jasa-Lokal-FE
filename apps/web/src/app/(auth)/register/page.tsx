@@ -1,47 +1,43 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AuthHouse } from "@/components/features/auth/auth-house";
 import { RegisterForm } from "@/components/features/auth/register-form";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader } from "@/components/ui/card";
 
 export const metadata: Metadata = {
   title: "Daftar",
   description: "Buat akun JasaKita untuk mulai memesan jasa lokal terpercaya.",
 };
 
-const linkClassName = "font-medium text-foreground underline underline-offset-4";
+const legalLinkClassName = "font-bold text-foreground underline underline-offset-4 hover:text-primary-hover";
 
 export default function RegisterPage() {
   return (
-    <Card as="section" aria-labelledby="register-title" className="w-full max-w-md">
-      <CardHeader>
-        <h1 id="register-title" className="text-2xl font-bold">
-          Buat akun JasaKita
-        </h1>
-        <CardDescription>Satu akun untuk memesan jasa, dan nanti bisa diaktifkan sebagai provider.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <RegisterForm />
-        <p className="text-xs text-muted-foreground">
+    <AuthHouse
+      variant="register"
+      title="Buat akun JasaKita"
+      description="Satu akun untuk memesan jasa, dan nanti bisa diaktifkan sebagai provider."
+    >
+      <RegisterForm />
+      <div className="flex flex-col gap-1 text-center">
+        <p className="text-sm text-muted-foreground">
           Dengan mendaftar, Anda menyetujui{" "}
-          <Link href="/syarat" className={linkClassName}>
+          <Link href="/syarat" className={legalLinkClassName}>
             Syarat &amp; Ketentuan
           </Link>{" "}
           dan{" "}
-          <Link href="/privasi" className={linkClassName}>
+          <Link href="/privasi" className={legalLinkClassName}>
             Kebijakan Privasi
           </Link>
           .
         </p>
-      </CardContent>
-      <CardFooter>
-        <p className="text-sm text-muted-foreground">
+        <p>
           Sudah punya akun?{" "}
-          <Link href="/login" className={linkClassName}>
+          <Link href="/login" className="inline-block py-2.5 font-extrabold underline underline-offset-4 hover:text-primary-hover">
             Masuk
           </Link>
         </p>
-      </CardFooter>
-    </Card>
+      </div>
+    </AuthHouse>
   );
 }

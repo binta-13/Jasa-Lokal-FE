@@ -87,7 +87,7 @@ export default async function ProviderPage({ params }: PageProps) {
   if (result.status === "ok") queryClient.setQueryData(providerQueryOptions(id).queryKey, result.provider);
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
+    <div>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <ProviderDetail id={id} />
       </HydrationBoundary>

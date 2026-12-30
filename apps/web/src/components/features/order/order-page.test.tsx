@@ -109,9 +109,9 @@ const addressInput = () => screen.getByRole("textbox", { name: /^Alamat lengkap/
 const notesInput = () => screen.getByRole("textbox", { name: /^Catatan untuk penyedia/ });
 const submitButton = () => screen.getByRole("button", { name: "Kirim pesanan" });
 
-async function renderForm() {
+async function renderForm(service: object = {}) {
   mockSession({ provider: false });
-  const calls = mockCatalog();
+  const calls = mockCatalog(() => ok({ ...serviceFixture, ...service }));
   renderPage();
   await screen.findByRole("button", { name: "Kirim pesanan" });
   return calls;
@@ -153,6 +153,32 @@ describe("OrderPage", () => {
     expect(await within(summary).findByText("Penyedia: Bersih Jaya")).toBeInTheDocument();
     expect(scheduleInput()).toHaveAttribute("min", "2026-12-22T10:01");
     expect(scheduleInput()).toHaveAccessibleDescription(/^Waktu setempat \(.+\)\.$/);
+  });
+
+  it("struk mengikuti isian jadwal, dan kosong selama jadwal belum dipilih", async () => {
+    await renderForm();
+    const summary = screen.getByRole("region", { name: "Bersih Kamar Mandi" });
+    const box = () => summary.querySelector("[aria-hidden=true]");
+    expect(within(summary).getByText("Pilih tanggal dan jam")).toBeInTheDocument();
+    expect(box()).toHaveTextContent("Hari?Bulan");
+
+    fireEvent.change(scheduleInput(), { target: { value: "2027-01-04T09:05" } });
+    expect(box()).toHaveTextContent("Senin4Jan");
+    expect(within(summary).getByText("Pukul 09.05")).toBeInTheDocument();
+    expect(within(summary).getByText(formatDateTime(new Date(2027, 0, 4, 9, 5).toISOString()))).toHaveClass("sr-only");
+    expect(within(summary).queryByText("Pilih tanggal dan jam")).not.toBeInTheDocument();
+
+    fireEvent.change(scheduleInput(), { target: { value: "" } });
+    expect(within(summary).getByText("Pilih tanggal dan jam")).toBeInTheDocument();
+  });
+
+  it("layanan harga tetap: tanpa keterangan per jam, total tetap dihitung sistem", async () => {
+    await renderForm({ priceType: "FIXED" });
+    const summary = screen.getByRole("region", { name: "Bersih Kamar Mandi" });
+    expect(within(summary).getByText("Harga tetap")).toBeInTheDocument();
+    expect(within(summary).getByText("Rp 50.000")).toBeInTheDocument();
+    expect(summary).not.toHaveTextContent("/ jam");
+    expect(within(summary).getByText("Total akhir dihitung sistem saat pesanan dibuat.")).toBeInTheDocument();
   });
 
   it("menampilkan error inline dan fokus ke field pertama tanpa mengirim", async () => {
@@ -213,6 +239,23 @@ describe("OrderPage", () => {
     expect(screen.getByRole("link", { name: "Lihat layanan lain" })).toHaveAttribute("href", "/cari");
     expect(screen.getByRole("link", { name: "Lihat pesanan saya" })).toHaveAttribute("href", "/dashboard/pesanan");
     expect(screen.queryByRole("button", { name: "Kirim pesanan" })).not.toBeInTheDocument();
+  });
+
+  it("layar sukses memakai nilai dari respons BE, bukan isian form", async () => {
+    await renderForm();
+    const scheduledAt = new Date(2026, 11, 24, 13, 0).toISOString();
+    mockCreateOrder(() =>
+      created({ ...createdOrder, address: "Alamat dari BE", notes: "Catatan dari BE", totalPrice: 65000, scheduledAt }),
+    );
+    fill({ notes: "Lantai 2" });
+    fireEvent.click(submitButton());
+
+    expect(await screen.findByText("Alamat dari BE")).toBeInTheDocument();
+    expect(screen.getByText("Catatan dari BE")).toBeInTheDocument();
+    expect(screen.getByText("Rp 65.000")).toBeInTheDocument();
+    expect(screen.getByText(formatDateTime(scheduledAt))).toBeInTheDocument();
+    expect(screen.queryByText(/Jl. Merdeka/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Lantai 2")).not.toBeInTheDocument();
   });
 
   it("tidak mengirim key notes bila catatan kosong", async () => {

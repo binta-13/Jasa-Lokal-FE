@@ -67,7 +67,7 @@ describe("ServiceDetail", () => {
     renderWithClient(<ServiceDetail id={ID} />);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Bersih Kamar Mandi" })).toBeInTheDocument();
-    expect(screen.getByText("Rp 50.000", { exact: false }).closest("p")).toHaveTextContent("Rp 50.000 / jam");
+    expect(screen.getByText("Rp 50.000").nextElementSibling).toHaveTextContent(/^Per jam$/);
     expect(screen.getByText("Kerak dan jamur dibersihkan.")).toBeInTheDocument();
 
     expect(screen.getByRole("link", { name: "Pesan layanan" })).toHaveAttribute("href", `/layanan/${ID}/pesan`);
@@ -80,6 +80,19 @@ describe("ServiceDetail", () => {
     );
     // Kategori gagal dimuat: chip tidak tampil, halaman tetap utuh.
     expect(screen.queryByRole("link", { name: /kebersihan/i })).not.toBeInTheDocument();
+  });
+
+  it("judul panjang, harga besar, dan deskripsi beberapa paragraf tampil utuh", async () => {
+    const title = "PembersihanMenyeluruh".repeat(9);
+    const description = "Paragraf satu.\n\nParagraf dua.";
+    mockApi({ service: () => ok({ ...serviceFixture, title, description, priceType: "FIXED", price: "9999999999.00" }) });
+    renderWithClient(<ServiceDetail id={ID} />);
+
+    expect(await screen.findByRole("heading", { level: 1, name: title })).toHaveClass("wrap-anywhere");
+    expect(screen.getByText("Rp 9.999.999.999")).toHaveClass("wrap-anywhere", "text-2xl");
+    const paragraph = screen.getByText(/Paragraf satu/);
+    expect(paragraph.textContent).toBe(description);
+    expect(paragraph).toHaveClass("whitespace-pre-line", "wrap-anywhere");
   });
 
   it("menampilkan skeleton saat memuat", () => {
@@ -114,6 +127,8 @@ describe("ServiceDetail", () => {
     expect(await within(section).findByText("Info penyedia gagal dimuat.", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(within(section).getByRole("button", { name: "Coba lagi" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Bersih Kamar Mandi" })).toBeInTheDocument();
+    expect(screen.getByText("Rp 50.000")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Pesan layanan" })).toBeInTheDocument();
   });
 
   it.each<[string, string, Overrides]>([
