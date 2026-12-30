@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { useMyProvider } from "@/lib/api/provider";
 
 import { AvailabilityForm } from "./availability-form";
+import { CategoryForm } from "./category-form";
 import { ProviderProfileForm } from "./provider-profile-form";
 
 export function ProviderProfilePage() {
@@ -66,6 +67,18 @@ export function ProviderProfilePage() {
         </CardHeader>
         <CardContent>
           <ProviderProfileForm profile={profile} />
+        </CardContent>
+      </Card>
+
+      <Card as="section" aria-labelledby="kategori-title">
+        <CardHeader>
+          <CardTitle as="h2" id="kategori-title">
+            Kategori
+          </CardTitle>
+          <CardDescription>Jenis jasa Anda, dipakai customer untuk menyaring hasil pencarian.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <CategoryForm saved={profile.categories} />
         </CardContent>
       </Card>
 

@@ -9,29 +9,17 @@ import { Button, buttonClassName } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Modal } from "@/components/ui/modal";
 import { PriceTag } from "@/components/ui/price-tag";
-import type { SelectOption } from "@/components/ui/select";
 import { useNotify } from "@/components/ui/use-notify";
 import { useCategories, useDeleteService, useProviderServices, type CatalogService } from "@/lib/api/catalog";
 import { errorMessage } from "@/lib/api/error-message";
 import { useMyProvider } from "@/lib/api/provider";
-import type { Category } from "@/lib/api/search-types";
 
+import { toCategoryOptions } from "./category-options";
 import { ServiceFormModal } from "./service-form-modal";
 
 type Dialog = { type: "create" } | { type: "edit"; service: CatalogService } | { type: "delete"; service: CatalogService };
 
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4 md:gap-5";
-
-/** "Induk › Anak" agar sub-kategori dengan nama mirip bisa dibedakan. */
-function toCategoryOptions(categories: Category[]): SelectOption[] {
-  const byId = new Map(categories.map((category) => [category.id, category]));
-  return categories
-    .map((category) => {
-      const parent = category.parentId ? byId.get(category.parentId) : undefined;
-      return { value: category.id, label: parent ? `${parent.name} › ${category.name}` : category.name };
-    })
-    .sort((a, b) => a.label.localeCompare(b.label, "id"));
-}
 
 export function MyServices() {
   const provider = useMyProvider();
