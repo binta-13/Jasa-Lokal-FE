@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { Button } from "@/components/ui/button";
-import { CardFooter } from "@/components/ui/card";
+import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { useNotify } from "@/components/ui/use-notify";
@@ -21,6 +20,14 @@ const LABELS: Record<OrderAction, string> = {
   START: "Mulai",
   COMPLETE: "Selesaikan",
   CANCEL: "Batalkan",
+};
+
+const VARIANTS: Record<OrderAction, ButtonVariant> = {
+  ACCEPT: "primary",
+  REJECT: "outline",
+  START: "secondary",
+  COMPLETE: "success",
+  CANCEL: "outline",
 };
 
 const SUCCESS_TITLES: Record<OrderAction, string> = {
@@ -153,12 +160,14 @@ export function OrderCardActions({
   return (
     <>
       {actions.length > 0 && (
-        <CardFooter className="flex-wrap">
+        <div className="mt-auto flex flex-wrap gap-2.5">
           {actions.map((action) => (
             <Button
               key={action}
-              size="sm"
-              variant={needsConfirm(action) ? "outline" : "primary"}
+              size="lg"
+              shape="pill"
+              variant={VARIANTS[action]}
+              className="flex-1 md:flex-none"
               aria-label={`${LABELS[action]} pesanan ${orderName}`}
               loading={pending === action}
               disabled={pending !== null}
@@ -167,7 +176,7 @@ export function OrderCardActions({
               {LABELS[action]}
             </Button>
           ))}
-        </CardFooter>
+        </div>
       )}
       {/* Tetap ter-render walau aksi sudah kosong, agar penutupan dialog sempat mengatur fokus. */}
       <Modal

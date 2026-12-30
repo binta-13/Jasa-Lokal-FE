@@ -69,6 +69,8 @@ const pairs: [string, string, number][] = [
   ["ring", "inverse", 3],
   ["primary", "inverse", 3], // garis bawah hover link CTA
   ["success-foreground", "success", 4.5], // teks badge status pesanan, juga ikon di ilustrasi
+  ["success-foreground", "success-hover", 4.5], // hover tombol Selesaikan
+  ["muted-foreground", "border", 4.5], // badge status netral
   ["success", "background", 3], // garis kiri toast
   ["warning", "background", 3],
   // Warna fasad dan malam (JK-51).

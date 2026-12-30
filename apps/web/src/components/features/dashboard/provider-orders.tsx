@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { OrderCard } from "@/components/features/order/order-list";
+import { OrderCard } from "@/components/features/order/order-card";
 import { ORDER_VIEWS, orderDetailHref } from "@/components/features/order/order-views";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";

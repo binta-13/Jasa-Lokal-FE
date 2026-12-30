@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils/cn";
 
-export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "destructive" | "highlight";
+export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "destructive" | "highlight" | "success";
 export type ButtonSize = "sm" | "md" | "lg";
 export type ButtonShape = "rounded" | "soft" | "pill";
 
@@ -13,6 +13,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   ghost: "text-foreground hover:bg-accent hover:text-accent-foreground",
   destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
   highlight: "bg-sun text-sun-foreground hover:bg-sun/90",
+  success: "bg-success text-success-foreground hover:bg-success-hover",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
