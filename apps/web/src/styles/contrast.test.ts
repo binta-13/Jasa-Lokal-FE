@@ -59,6 +59,7 @@ const pairs: [string, string, number][] = [
   ["destructive", "background", 4.5], // juga garis kiri toast error
   ["destructive", "surface", 4.5],
   ["destructive-foreground", "destructive", 4.5],
+  ["destructive", "accent", 4.5], // hover tombol Hapus di Layanan Saya
   ["warning-foreground", "warning", 4.5],
   ["inverse-foreground", "inverse", 4.5],
   ["inverse-muted", "inverse", 4.5],

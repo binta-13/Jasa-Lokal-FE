@@ -18,6 +18,9 @@ import { ORDER_VIEWS } from "./order-views";
 const REFRESHING = "Memuat ulang pesanan…";
 const REFRESH_FAILED = "Gagal memuat data terbaru.";
 
+// Dua kolom hanya bila tiap kartu muat 25rem di samping sidebar.
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,25rem),1fr))] gap-4";
+
 const hrefFor = (as: OrderRole, page: number) =>
   page > 1 ? `${ORDER_VIEWS[as].path}?page=${page}` : ORDER_VIEWS[as].path;
 const totalPagesOf = ({ total, pageSize }: OrdersPage) => Math.ceil(total / pageSize);
@@ -84,7 +87,7 @@ function summaryText(page: number, data: OrdersPage): string {
 }
 
 function Results({ as, page, query }: { as: OrderRole; page: number; query: ReturnType<typeof useOrders> }) {
-  if (query.isPending) return <CardsSkeleton count={4} />;
+  if (query.isPending) return <CardsSkeleton count={4} gridClassName={GRID} />;
   // Hanya bila belum ada data: muat ulang di latar yang gagal tidak menghapus daftar.
   if (!query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
 
@@ -111,8 +114,7 @@ function Results({ as, page, query }: { as: OrderRole; page: number; query: Retu
 
   return (
     <>
-      {/* Dua kolom hanya bila tiap kartu muat 25rem di samping sidebar. */}
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,25rem),1fr))] gap-4">
+      <ul className={GRID}>
         {items.map((order) => (
           <OrderCard key={order.orderId} order={order} as={as} />
         ))}

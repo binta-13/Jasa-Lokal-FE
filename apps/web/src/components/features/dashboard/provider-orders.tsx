@@ -78,7 +78,7 @@ export function ProviderOrders({ verified }: { verified: boolean }) {
               Lihat semua
             </Link>
           </div>
-          {orders.isPending && <CardsSkeleton count={2} />}
+          {orders.isPending && <CardsSkeleton count={2} gridClassName="grid gap-4" />}
           {orders.isError && !data && <ErrorState error={orders.error} onRetry={() => void retry()} />}
           {waiting.length > 0 && (
             <ul
