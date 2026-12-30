@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { useCreateReview } from "@/lib/api/review";
+import { cn } from "@/lib/utils/cn";
 
 import { describeReviewError, type ReviewError } from "./review-errors";
+import { RATING_VALUES, ratingLabel } from "./rating";
 import {
   COMMENT_MAX,
   reviewFormSchema,
@@ -17,7 +19,6 @@ import {
   type ReviewFormInput,
   type ReviewFormValues,
 } from "./review-schemas";
-import { RATING_VALUES, ratingLabel } from "./star-rating";
 
 type VisibleError = Exclude<ReviewError, { kind: "silent" }>;
 
@@ -87,25 +88,26 @@ export function ReviewForm({ orderId, onLoadReview, onDone }: ReviewFormProps) {
 
   return (
     // noValidate: pesan error dari Zod, bukan bubble bawaan browser.
-    <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)} className="space-y-4">
+    <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)} className="space-y-4.5">
       <StarInput selected={Number(rating ?? 0)} error={errors.rating?.message} field={register("rating")} />
       <Textarea
         label="Komentar (opsional)"
+        shape="soft"
         helperText={`${comment.trim().length}/${COMMENT_MAX}`}
         error={errors.comment?.message}
         {...register("comment")}
       />
       {error && (
-        <div role="alert" className="space-y-3 rounded-lg border border-destructive bg-background p-4">
+        <div role="alert" className="space-y-3 rounded-2xl border-2 border-destructive bg-background p-4">
           <p className="text-sm text-foreground">{error.message}</p>
           {error.kind === "load" && (
-            <Button variant="outline" size="sm" disabled={busy} onClick={() => void runOnce(() => loadReview(error))}>
+            <Button variant="outline" shape="pill" disabled={busy} onClick={() => void runOnce(() => loadReview(error))}>
               Muat ulasan
             </Button>
           )}
         </div>
       )}
-      <Button type="submit" loading={busy} className="w-full sm:w-auto">
+      <Button type="submit" variant="secondary" size="lg" shape="pill" loading={busy} className="w-full sm:w-auto">
         Kirim ulasan
       </Button>
     </form>
@@ -120,18 +122,18 @@ function StarInput({ selected, error, field }: StarInputProps) {
 
   return (
     <fieldset className="min-w-0">
-      <legend className="text-sm font-medium text-foreground">
+      <legend className="font-bold text-foreground">
         Rating
         <span aria-hidden="true" className="text-destructive">
           {" "}
           *
         </span>
       </legend>
-      <div className="flex">
+      <div className="-ml-1.5 flex">
         {RATING_VALUES.map((value) => (
           <label
             key={value}
-            className="relative flex size-11 cursor-pointer items-center justify-center rounded-md text-3xl leading-none text-primary has-focus-visible:ring-2 has-focus-visible:ring-ring"
+            className="relative flex h-14 max-w-14 min-w-11 flex-1 cursor-pointer items-center justify-center rounded-xl has-focus-visible:ring-3 has-focus-visible:ring-foreground"
           >
             <input
               type="radio"
@@ -141,15 +143,30 @@ function StarInput({ selected, error, field }: StarInputProps) {
               className="sr-only"
               {...field}
             />
-            <span aria-hidden="true">{value <= selected ? "★" : "☆"}</span>
+            <Star filled={value <= selected} />
             <span className="sr-only">{ratingLabel(value)}</span>
           </label>
         ))}
       </div>
       {/* Pilihan sudah dibacakan radio, jadi teks ini hanya untuk pengguna yang melihat layar. */}
-      <p id={messageId} aria-hidden={!error} className={error ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
+      <p id={messageId} aria-hidden={!error} className={cn("text-sm font-bold", error && "text-destructive")}>
         {error ?? (selected > 0 ? ratingLabel(selected) : "Belum dipilih")}
       </p>
     </fieldset>
+  );
+}
+
+/** Terisi merah penuh, kosong putih bergaris tepi: tetap terbedakan dalam hitam putih. */
+function Star({ filled }: { filled: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+      className={cn("w-full max-w-11 stroke-foreground", filled ? "fill-primary" : "fill-background")}
+    >
+      <path d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8l-6.3 3.6 1.5-7.1L1.8 9.4 9 8.6Z" />
+    </svg>
   );
 }

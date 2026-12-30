@@ -58,6 +58,14 @@ async function setup(post: () => Response | Promise<Response>) {
 }
 
 const star = (rating: number) => screen.getByRole("radio", { name: `${rating} dari 5 bintang` });
+/** Bintang terisi, dari kiri ke kanan. */
+const filledStars = () =>
+  screen.getAllByRole("radio").map((radio) => {
+    const icon = radio.closest("label")?.querySelector("svg");
+    const [filled, empty] = [icon?.classList.contains("fill-primary"), icon?.classList.contains("fill-background")];
+    expect(filled).toBe(!empty);
+    return filled;
+  });
 const commentField = () => screen.getByRole("textbox", { name: "Komentar (opsional)" });
 const submitButton = () => screen.getByRole("button", { name: "Kirim ulasan" });
 const heading = () => screen.getByRole("heading", { level: 2, name: "Ulasan" });
@@ -82,12 +90,14 @@ describe("form ulasan", () => {
     const group = within(screen.getByRole("group", { name: /^Rating/ }));
     expect(group.getAllByRole("radio")).toHaveLength(5);
     expect(new Set(group.getAllByRole("radio").map((radio) => radio.getAttribute("name")))).toEqual(new Set(["rating"]));
-    expect(group.getAllByText("☆")).toHaveLength(5);
+    expect(filledStars()).toEqual([false, false, false, false, false]);
+    expect(screen.getByText("Belum dipilih")).toBeInTheDocument();
 
     fireEvent.click(star(3));
     expect(star(3)).toBeChecked();
-    expect(group.getAllByText("★")).toHaveLength(3);
-    expect(group.getAllByText("☆")).toHaveLength(2);
+    expect(filledStars()).toEqual([true, true, true, false, false]);
+    fireEvent.click(star(1));
+    expect(filledStars()).toEqual([true, false, false, false, false]);
     // Tanpa #ulasan di URL, fokus tidak dipindahkan.
     expect(heading()).not.toHaveFocus();
   });
