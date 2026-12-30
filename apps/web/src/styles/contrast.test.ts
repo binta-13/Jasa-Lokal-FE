@@ -86,6 +86,7 @@ const pairs: [string, string, number][] = [
   ["night-foreground", "night-deep", 4.5],
   ["night-muted", "night-deep", 4.5],
   ["ring", "sky", 3],
+  ["ring", "sun", 3], // tombol di papan warung dasbor
   ["ring", "night", 3],
   ["ring", "night-deep", 3],
 ];

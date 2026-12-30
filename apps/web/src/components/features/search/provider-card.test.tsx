@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PublicProvider } from "@/lib/api/provider-directory";
 
-import { FALLBACK_TONE } from "./category-tone";
+import { FALLBACK_TONE } from "@/components/features/stall/category-tone";
 import { ProviderCard } from "./provider-card";
 
 const category = (slug: string, name = slug) => ({ id: slug, slug, name });
