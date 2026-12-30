@@ -169,6 +169,9 @@ describe("halaman detail pesanan", () => {
     mockOrder(() => ok(order({ status: "ACCEPTED" })));
     fireEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
     expect(await screen.findByText("Diterima penyedia")).toBeInTheDocument();
+    // Timeline mengikuti data terbaru tanpa memuat ulang halaman.
+    expect(screen.getByText("Diterima").closest("li")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByText("Dibayar").closest("li")).not.toHaveAttribute("aria-current");
     await waitFor(() => expect(screen.queryByText("Gagal memuat data terbaru")).not.toBeInTheDocument());
 
     mockOrder(() => fail(403, "FORBIDDEN", "Pesan BE"));

@@ -90,6 +90,7 @@ const pairs: [string, string, number][] = [
   ["night-muted", "night", 4.5],
   ["night-foreground", "night-deep", 4.5],
   ["night-muted", "night-deep", 4.5],
+  ["background", "road", 3], // tanda tahap di timeline pesanan
   ["ring", "sky", 3],
   ["ring", "sun", 3], // tombol di papan warung dasbor
   ["ring", "night", 3],

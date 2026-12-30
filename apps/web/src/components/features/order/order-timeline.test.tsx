@@ -62,6 +62,18 @@ describe("OrderTimeline", () => {
     expect(accepted).toHaveTextContent("Berikutnya");
   });
 
+  it.each(ORDER_STATUSES)("%s: motor hanya untuk pesanan yang tidak berhenti", (status) => {
+    const { container } = render(<OrderTimeline status={status} createdAt={CREATED_AT} />);
+    const stopped = ["REJECTED", "CANCELLED", "EXPIRED"].includes(status);
+    const current = container.querySelector<HTMLElement>("[aria-current=step]")!;
+    const motorbikes = container.querySelectorAll('svg[viewBox="0 0 130 76"]');
+
+    expect(motorbikes).toHaveLength(stopped ? 0 : 1);
+    if (!stopped) expect(current).toContainElement(motorbikes[0] as SVGElement);
+    expect(within(current).getByText(stopped ? "Pesanan berhenti di sini" : "Tahap saat ini")).not.toHaveClass("sr-only");
+    expect(within(current).queryByText(stopped ? "Tahap saat ini" : "Pesanan berhenti di sini")).not.toBeInTheDocument();
+  });
+
   it("status tidak dikenal: tidak menampilkan apa pun, termasuk judulnya", () => {
     const { container } = render(<OrderTimeline status="DISPUTED" createdAt={CREATED_AT} />);
     expect(container).toBeEmptyDOMElement();
