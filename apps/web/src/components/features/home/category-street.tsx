@@ -1,8 +1,9 @@
 import Link from "next/link";
 
+import { HouseIllustration } from "@/components/features/street/house-illustrations";
+import { Road } from "@/components/features/street/scenery";
+
 import { categories } from "./home-content";
-import { HouseIllustration } from "./house-illustrations";
-import { Motorbike } from "./scenery";
 
 /** Deretan rumah di tepi jalan: tiap rumah adalah tautan ke hasil pencarian kategorinya. Latar langitnya dari Hero. */
 export function CategoryStreet() {
@@ -33,11 +34,7 @@ export function CategoryStreet() {
           </ul>
         </nav>
       </div>
-      <div aria-hidden="true" className="relative h-16 border-t-6 border-inverse-muted bg-road md:h-21 md:border-t-8">
-        <div className="absolute inset-x-0 bottom-2.5 h-1 bg-[repeating-linear-gradient(90deg,var(--sun)_0_28px,transparent_28px_52px)]" />
-        {/* Tepat di atas garis jalan, di sepertiga lebar jalan. */}
-        <Motorbike className="bottom-4 left-1/3 w-18 md:w-24" />
-      </div>
+      <Road motorbikeClassName="left-1/3" />
     </div>
   );
 }

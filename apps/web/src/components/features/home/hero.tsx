@@ -1,5 +1,6 @@
+import { Cloud } from "@/components/features/street/scenery";
+
 import { CategoryStreet } from "./category-street";
-import { Cloud } from "./scenery";
 
 /** Satu pemandangan berlatar langit: judul dan pencarian, lalu deretan rumah dan jalan di bawahnya. */
 export function Hero() {

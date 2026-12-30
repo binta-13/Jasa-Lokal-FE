@@ -44,8 +44,21 @@ export function RegisterForm() {
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <Input label="Nama lengkap" autoComplete="name" required error={errors.name?.message} {...register("name")} />
+    // items-start: bila hanya satu kolom yang error, label dan kotak di sebelahnya tetap sejajar di atas.
+    <form
+      noValidate
+      onSubmit={handleSubmit(onSubmit)}
+      className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2"
+    >
+      <Input
+        label="Nama lengkap"
+        autoComplete="name"
+        required
+        error={errors.name?.message}
+        size="lg"
+        shape="soft"
+        {...register("name")}
+      />
       <Input
         label="Email"
         type="email"
@@ -53,6 +66,8 @@ export function RegisterForm() {
         autoComplete="email"
         required
         error={errors.email?.message}
+        size="lg"
+        shape="soft"
         {...register("email")}
       />
       <Input
@@ -63,6 +78,9 @@ export function RegisterForm() {
         placeholder="08xxxxxxxxxx"
         required
         error={errors.phone?.message}
+        size="lg"
+        shape="soft"
+        className="sm:col-span-2"
         {...register("phone")}
       />
       <Input
@@ -72,6 +90,8 @@ export function RegisterForm() {
         helperText="Minimal 8 karakter."
         required
         error={errors.password?.message}
+        size="lg"
+        shape="soft"
         {...register("password")}
       />
       <Input
@@ -80,9 +100,11 @@ export function RegisterForm() {
         autoComplete="new-password"
         required
         error={errors.confirmPassword?.message}
+        size="lg"
+        shape="soft"
         {...register("confirmPassword")}
       />
-      <Button type="submit" loading={isSubmitting} className="w-full">
+      <Button type="submit" size="lg" shape="pill" loading={isSubmitting} className="w-full sm:col-span-2">
         Daftar
       </Button>
     </form>

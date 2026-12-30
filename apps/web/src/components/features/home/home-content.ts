@@ -1,7 +1,8 @@
 // Konten statis halaman home (JK-25). Belum ada API: kategori di bawah adalah
 // daftar sementara dan perlu diselaraskan dengan seed kategori (JK-08).
 // Sengaja tanpa angka statistik atau testimoni sampai ada data nyata.
-import type { HouseSlug } from "./house-illustrations";
+import type { HouseSlug } from "@/components/features/street/house-illustrations";
+
 import type { ValuePropArtName } from "./value-prop-art";
 
 export type HomeCategory = { slug: HouseSlug; name: string };

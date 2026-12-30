@@ -46,6 +46,8 @@ export function LoginForm() {
         autoComplete="email"
         required
         error={errors.email?.message}
+        size="lg"
+        shape="soft"
         {...register("email")}
       />
       <Input
@@ -54,9 +56,11 @@ export function LoginForm() {
         autoComplete="current-password"
         required
         error={errors.password?.message}
+        size="lg"
+        shape="soft"
         {...register("password")}
       />
-      <Button type="submit" loading={isSubmitting} className="w-full">
+      <Button type="submit" size="lg" shape="pill" loading={isSubmitting} className="w-full">
         Masuk
       </Button>
     </form>

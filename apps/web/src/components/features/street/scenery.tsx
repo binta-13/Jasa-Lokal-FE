@@ -1,4 +1,4 @@
-// Hiasan pemandangan hero (JK-51). Warna di sini bagian dari gambar, bukan token UI.
+// Hiasan pemandangan beranda, Masuk, dan Daftar (JK-51, JK-53). Warna di sini bagian dari gambar, bukan token UI.
 import { cn } from "@/lib/utils/cn";
 
 /** Awan bergeser sekali saat halaman dibuka, lalu diam. */
@@ -29,5 +29,16 @@ export function Motorbike({ className }: { className?: string }) {
       <circle cx="58" cy="10" r="10" fill="#ffc531" />
       <path d="M60 8h9v6h-9Z" fill="#0a0a0a" />
     </svg>
+  );
+}
+
+/** Jalan beraspal selebar layar. `motorbikeClassName` menentukan posisi horizontal motor, mis. `left-1/3`. */
+export function Road({ motorbikeClassName }: { motorbikeClassName: string }) {
+  return (
+    <div aria-hidden="true" className="relative h-16 border-t-6 border-inverse-muted bg-road md:h-21 md:border-t-8">
+      <div className="absolute inset-x-0 bottom-2.5 h-1 bg-[repeating-linear-gradient(90deg,var(--sun)_0_28px,transparent_28px_52px)]" />
+      {/* Tepat di atas garis jalan. */}
+      <Motorbike className={cn("bottom-4", motorbikeClassName, "w-18 md:w-24")} />
+    </div>
   );
 }
