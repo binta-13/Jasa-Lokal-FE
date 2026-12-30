@@ -1,7 +1,9 @@
 import { Motorbike } from "@/components/features/street/scenery";
-import type { OrderStatus } from "@/lib/api/order";
+import type { OrderRole, OrderStatus } from "@/lib/api/order";
 import { cn } from "@/lib/utils/cn";
 import { formatDateTime } from "@/lib/utils/format";
+
+import { OrderStatusBadge } from "./order-status-badge";
 
 export type TimelineStepState = "done" | "current" | "upcoming";
 export type TimelineStep = { label: string; state: TimelineStepState };
@@ -51,7 +53,7 @@ const STOPPED_STATUSES: ReadonlySet<string> = new Set<OrderStatus>(["REJECTED", 
  *
  * Mendatar bila isi kartu (bukan layar, karena ada sidebar) minimal 48rem: enam tahap muat di sana.
  */
-export function OrderTimeline({ status, createdAt }: { status: string; createdAt: string }) {
+export function OrderTimeline({ status, as, createdAt }: { status: string; as: OrderRole; createdAt: string }) {
   const steps = getTimelineSteps(status);
   if (!steps) return null;
   const stopped = STOPPED_STATUSES.has(status);
@@ -61,9 +63,12 @@ export function OrderTimeline({ status, createdAt }: { status: string; createdAt
       aria-labelledby="timeline-title"
       className="@container space-y-5 overflow-hidden rounded-3xl border-2 bg-background p-5 md:p-7"
     >
-      <h2 id="timeline-title" className="text-xl leading-tight font-extrabold tracking-tight">
-        Status pesanan
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id="timeline-title" className="text-xl leading-tight font-extrabold tracking-tight">
+          Status pesanan
+        </h2>
+        <OrderStatusBadge status={status} as={as} />
+      </div>
       <div className="relative @3xl:-mx-7">
         <Asphalt />
         <ol className="relative flex flex-col @3xl:flex-row @3xl:px-7">

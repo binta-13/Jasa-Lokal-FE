@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SessionGate } from "@/components/features/dashboard/session-gate";
 import { OrderPage } from "@/components/features/order/order-page";
+import { BackLink } from "@/components/layout/back-link";
 import { PageHeading } from "@/components/layout/page-heading";
 import { isServiceId } from "@/lib/api/catalog";
 
@@ -28,12 +28,7 @@ export default async function OrderServicePage({ params }: PageProps) {
     <div className="min-h-dvh bg-sky text-sky-foreground">
       <div className="mx-auto max-w-6xl space-y-5 px-4 pt-1.5 pb-11 sm:px-6 md:space-y-7 md:pt-6 md:pb-22">
         <div>
-          <Link
-            href={`/layanan/${encodeURIComponent(id)}`}
-            className="inline-flex min-h-11 items-center rounded-sm text-sm font-bold underline underline-offset-4 hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Kembali ke detail layanan
-          </Link>
+          <BackLink href={`/layanan/${encodeURIComponent(id)}`}>Kembali ke detail layanan</BackLink>
           <PageHeading title="Pesan layanan" />
         </div>
         <SessionGate>
