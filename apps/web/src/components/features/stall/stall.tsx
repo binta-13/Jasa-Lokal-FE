@@ -25,12 +25,12 @@ export function Awning({ className }: { className?: string }) {
   );
 }
 
-/** Atap selebar papan. Garisnya berulang, bukan ditarik, jadi lebarnya sama di semua ukuran layar. */
+/** Atap selebar papan. Garisnya berulang dari tengah, jadi lebarnya tetap dan potongan kiri-kanan sama. */
 export function WideAwning({ className }: { className?: string }) {
   const id = useId();
   return (
     <svg aria-hidden="true" className={cn("block h-15 w-full drop-shadow-md", className)}>
-      <pattern id={id} width="80" height="60" patternUnits="userSpaceOnUse">
+      <pattern id={id} x="50%" width="80" height="60" patternUnits="userSpaceOnUse" patternTransform="translate(-20)">
         <path d="M0 0h40v40a20 20 0 0 1-40 0Z" className="fill-primary" />
         <path d="M40 0h40v40a20 20 0 0 1-40 0Z" className="fill-background" />
       </pattern>

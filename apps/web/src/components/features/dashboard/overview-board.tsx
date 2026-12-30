@@ -7,18 +7,19 @@ import { Button, buttonClassName } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProviderServices } from "@/lib/api/catalog";
+import { useOrders } from "@/lib/api/order";
 import type { MyProvider, useMyProvider, VerificationStatus } from "@/lib/api/provider";
 import { formatRating } from "@/lib/utils/format";
 
+import { describeOrders } from "./order-digest";
 import { ProviderStatusBadge } from "./provider-status-badge";
 
 export const PILL = buttonClassName({ variant: "secondary", size: "lg", shape: "pill" });
 export const PILL_OUTLINE = buttonClassName({ variant: "outline", size: "lg", shape: "pill" });
 
-const DESCRIPTIONS: Record<VerificationStatus, string> = {
-  PENDING: "Profil Anda sedang ditinjau admin.",
-  VERIFIED: "Kelola pesanan, layanan, dan jam buka lapak Anda dari sini.",
-  REJECTED: "Pendaftaran provider Anda ditolak admin.",
+const UNVERIFIED: Record<Exclude<VerificationStatus, "VERIFIED">, { title: string; description: string }> = {
+  PENDING: { title: "Lapak Anda sedang ditinjau", description: "Profil Anda sedang ditinjau admin." },
+  REJECTED: { title: "Pendaftaran provider ditolak", description: "Pendaftaran provider Anda ditolak admin." },
 };
 
 /** Papan warung di puncak Ringkasan, memuat h1 halaman untuk semua keadaan. */
@@ -54,16 +55,25 @@ export function OverviewBoard({ userName, provider }: { userName: string; provid
     );
   }
 
-  const { displayName, verificationStatus: status } = provider.data;
-  const titles: Record<VerificationStatus, string> = {
-    PENDING: "Lapak Anda sedang ditinjau",
-    VERIFIED: displayName,
-    REJECTED: "Pendaftaran provider ditolak",
-  };
+  return <ProviderBoard profile={provider.data} />;
+}
+
+function ProviderBoard({ profile }: { profile: MyProvider }) {
+  const orders = useOrders("provider", 1);
+  const status = profile.verificationStatus;
+  // Memuat, gagal, atau hanya ada data lama: tidak ada yang bisa dikatakan tentang pesanan.
+  const known = orders.data && !orders.isError ? describeOrders(orders.data) : null;
+  const { title, description } =
+    status === "VERIFIED"
+      ? (known ?? {
+          title: profile.displayName,
+          description: "Kelola pesanan, layanan, dan jam buka lapak Anda dari sini.",
+        })
+      : UNVERIFIED[status];
 
   return (
-    <Board title={titles[status]} aside={<ProviderIdentity profile={provider.data} />}>
-      <p>{DESCRIPTIONS[status]}</p>
+    <Board title={title} aside={<ProviderIdentity profile={profile} showName={title !== profile.displayName} />}>
+      <p>{description}</p>
       <div className="flex flex-wrap gap-2.5">
         {status === "VERIFIED" && (
           <Link href="/dashboard/pesanan-masuk" className={PILL}>
@@ -99,7 +109,7 @@ function Board({ title, aside, children }: { title: string; aside?: ReactNode; c
   );
 }
 
-function ProviderIdentity({ profile }: { profile: MyProvider }) {
+function ProviderIdentity({ profile, showName }: { profile: MyProvider; showName: boolean }) {
   const services = useProviderServices(profile.id);
 
   return (
@@ -108,10 +118,7 @@ function ProviderIdentity({ profile }: { profile: MyProvider }) {
         {initials(profile.displayName)}
       </span>
       <div className="min-w-0 space-y-1 text-sm">
-        {/* Untuk VERIFIED nama lapak sudah menjadi judul papan. */}
-        {profile.verificationStatus !== "VERIFIED" && (
-          <p className="text-base font-bold wrap-anywhere">{profile.displayName}</p>
-        )}
+        {showName && <p className="text-base font-bold wrap-anywhere">{profile.displayName}</p>}
         <ProviderStatusBadge status={profile.verificationStatus} />
         <p className="wrap-anywhere">{profile.city}</p>
         <p>

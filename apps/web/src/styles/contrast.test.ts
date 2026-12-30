@@ -76,6 +76,7 @@ const pairs: [string, string, number][] = [
   ["teal-foreground", "teal", 4.5],
   ["salmon-foreground", "salmon", 4.5],
   ["navy-foreground", "navy", 4.5],
+  ["navy", "surface", 4.5], // status di jadwal dasbor
   ["leaf-foreground", "leaf", 4.5],
   ["sky-foreground", "sky", 4.5],
   ["muted-foreground", "sky", 4.5],

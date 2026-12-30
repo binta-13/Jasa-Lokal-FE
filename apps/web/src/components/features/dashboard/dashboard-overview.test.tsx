@@ -45,24 +45,21 @@ describe("DashboardOverview: keadaan profil provider", () => {
 
   function mockProvider(overrides: object) {
     mockSession({ provider: true });
-    const orderRequests: string[] = [];
     server.use(
       http.get(`${API}/provider/me`, () => ok({ ...providerProfile, ...overrides })),
       http.get(`${API}/catalog/services`, () => serviceListResponse(2)),
-      http.get(`${API}/order/orders`, ({ request }) => {
-        orderRequests.push(request.url);
-        return fail(500, "INTERNAL_ERROR", "Tidak boleh dipanggil");
-      }),
+      http.get(`${API}/order/orders`, () =>
+        Response.json({ data: [], error: null, meta: { total: 0, page: 1, pageSize: 20 } }),
+      ),
     );
-    return orderRequests;
   }
 
   it.each([
     ["PENDING", "Lapak Anda sedang ditinjau", "Profil Anda sedang ditinjau admin.", false],
-    ["VERIFIED", "Budi Teknik", "Kelola pesanan, layanan, dan jam buka lapak Anda dari sini.", true],
+    ["VERIFIED", "Belum ada pesanan masuk", "Pesanan baru muncul di sini setelah customer membayar.", true],
     ["REJECTED", "Pendaftaran provider ditolak", "Pendaftaran provider Anda ditolak admin.", false],
   ])("%s: judul, tautan, dan jam buka", async (verificationStatus, title, description, linksToOrders) => {
-    const orderRequests = mockProvider({ verificationStatus, ratingAvg: "4.9", ratingCount: 38 });
+    mockProvider({ verificationStatus, ratingAvg: "4.9", ratingCount: 38 });
     renderWithClient(<DashboardOverview />);
 
     expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
@@ -73,9 +70,10 @@ describe("DashboardOverview: keadaan profil provider", () => {
     expect(screen.getByRole("region", { name: "Jam buka" })).toHaveTextContent("08.00– sampai 17.00");
     expect(await within(screen.getByRole("region", { name: "Provider" })).findByText("2")).toBeInTheDocument();
     expectAccountAndOrders();
-    // Jumlah pesanan belum dihitung di sini, jadi tidak boleh ada klaim maupun request-nya.
-    expect(screen.queryByText(/menunggu jawaban|sudah dijawab|\d+ pesanan/i)).not.toBeInTheDocument();
-    expect(orderRequests).toEqual([]);
+    expect(within(screen.getByRole("region", { name: "Provider" })).getByText("Budi Teknik")).toBeInTheDocument();
+    expect(screen.queryByText(/sudah dijawab|\d+ pesanan/i)).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("region", { name: "Menunggu jawaban Anda" })).toHaveLength(linksToOrders ? 1 : 0);
+    expect(screen.queryByRole("region", { name: "Jadwal Anda" })).not.toBeInTheDocument();
   });
 
   it("customer: sapaan dan ajakan, tanpa jam buka", async () => {

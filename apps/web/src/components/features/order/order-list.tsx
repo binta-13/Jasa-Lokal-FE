@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useRef, type ComponentProps, type MouseEvent } from "react";
 
 import { CardsSkeleton } from "@/components/features/dashboard/query-state";
 import { Button, buttonClassName } from "@/components/ui/button";
@@ -167,7 +167,12 @@ function ProviderEmpty() {
   );
 }
 
-function OrderCard({ order, as }: { order: Order; as: OrderRole }) {
+type OrderCardProps = { order: Order; as: OrderRole; headingLevel?: "h2" | "h3" } & Pick<
+  ComponentProps<typeof OrderCardActions>,
+  "doneFocusRef" | "onBusyChange"
+>;
+
+export function OrderCard({ order, as, headingLevel = "h2", ...actionProps }: OrderCardProps) {
   const orderName = `${order.serviceTitle}, ${formatDateTime(order.scheduledAt)}`;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const rows: [string, string][] = [
@@ -182,7 +187,7 @@ function OrderCard({ order, as }: { order: Order; as: OrderRole }) {
       <CardHeader className="items-start">
         {/* Menerima fokus setelah aksi selesai; -1 agar tidak masuk urutan Tab. */}
         <CardTitle
-          as="h2"
+          as={headingLevel}
           ref={titleRef}
           tabIndex={-1}
           className="max-w-full rounded-sm break-words focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -219,7 +224,7 @@ function OrderCard({ order, as }: { order: Order; as: OrderRole }) {
           )}
         </div>
       </CardContent>
-      <OrderCardActions order={order} as={as} titleRef={titleRef} />
+      <OrderCardActions order={order} as={as} titleRef={titleRef} {...actionProps} />
     </Card>
   );
 }

@@ -7,6 +7,7 @@ import { useMyProvider } from "@/lib/api/provider";
 
 import { OpeningHours } from "./opening-hours";
 import { OverviewBoard, PILL, PILL_OUTLINE } from "./overview-board";
+import { ProviderOrders } from "./provider-orders";
 
 const panelClass = "min-w-0 space-y-4 rounded-3xl border-2 bg-background p-5";
 const panelTitleClass = "text-xl font-extrabold tracking-tight";
@@ -18,6 +19,7 @@ export function DashboardOverview() {
   return (
     <div className="space-y-7">
       <OverviewBoard userName={me.data?.name ?? "…"} provider={provider} />
+      {provider.data && <ProviderOrders verified={provider.data.verificationStatus === "VERIFIED"} />}
       {provider.data && <OpeningHours slots={provider.data.availability} />}
 
       {/* Selalu tampil, apa pun keadaan profil provider: provider juga bisa memesan jasa. */}
