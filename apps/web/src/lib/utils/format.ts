@@ -26,6 +26,18 @@ export function formatDateTime(iso: string, timeZone?: string): string {
     .replace(/\s/g, " ");
 }
 
+/**
+ * Bagian tanggal untuk kotak kalender: { weekday: "Rabu", day: "23", month: "Des" }. Zona waktunya
+ * sama dengan `formatDateTime` agar keduanya tidak berbeda hari. ISO tidak valid menghasilkan null.
+ */
+export function formatDateParts(iso: string, timeZone?: string): { weekday: string; day: string; month: string } | null {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("id-ID", { ...options, timeZone }).format(date);
+  return { weekday: part({ weekday: "long" }), day: part({ day: "numeric" }), month: part({ month: "short" }) };
+}
+
 const dateFormat = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "long",

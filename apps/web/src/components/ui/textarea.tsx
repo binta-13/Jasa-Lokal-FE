@@ -2,13 +2,14 @@ import { useId, type ComponentProps } from "react";
 
 import { cn } from "@/lib/utils/cn";
 
-import { fieldBaseClasses, getFieldDescription } from "./field-styles";
+import { getFieldClasses, getFieldDescription, type FieldShape } from "./field-styles";
 
 export type TextareaProps = ComponentProps<"textarea"> & {
   label: string;
   helperText?: string;
   /** Pesan error. Bila ada, menggantikan helperText dan menandai field aria-invalid. */
   error?: string;
+  shape?: FieldShape;
 };
 
 /** Pasangan multi-baris dari Input: API dan aksesibilitas sama, `ref` diteruskan. */
@@ -16,6 +17,7 @@ export function Textarea({
   label,
   helperText,
   error,
+  shape,
   id,
   required,
   className,
@@ -45,7 +47,7 @@ export function Textarea({
         rows={rows}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={cn(fieldBaseClasses, "px-3 py-2 text-base sm:text-sm")}
+        className={cn(getFieldClasses(shape), shape === "soft" ? "px-4 py-3 text-base" : "px-3 py-2 text-base sm:text-sm")}
         {...props}
       />
       {message && (

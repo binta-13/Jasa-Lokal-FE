@@ -4,10 +4,10 @@ import type { PublicProvider } from "@/lib/api/provider-directory";
 import { cn } from "@/lib/utils/cn";
 import { formatRating } from "@/lib/utils/format";
 
-import { CategoryIcon } from "./category-icon";
-import { categoryTone } from "./category-tone";
-import { initials } from "./initials";
-import { Awning, STALL_BODY, STALL_PANEL } from "./stall";
+import { CategoryIcon } from "@/components/features/stall/category-icon";
+import { categoryTone } from "@/components/features/stall/category-tone";
+import { initials } from "@/components/features/stall/initials";
+import { Awning, STALL_BODY, STALL_PANEL } from "@/components/features/stall/stall";
 
 type ProviderCardProps = {
   provider: PublicProvider;

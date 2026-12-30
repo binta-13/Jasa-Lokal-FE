@@ -66,29 +66,36 @@ export function AvailabilityForm({ slots }: { slots: AvailabilitySlot[] }) {
       {fields.length === 0 && (
         <p className="text-sm text-muted-foreground">Belum ada jadwal. Tambahkan hari dan jam Anda menerima pesanan.</p>
       )}
-      <ul className="space-y-3">
+      <ul className="@container space-y-3">
         {fields.map((field, index) => {
           const slotErrors = errors.slots?.[index];
           return (
             <li key={field.id}>
               {/* fieldset + legend: label Hari/Mulai/Selesai berulang di tiap baris, jadi screen
                   reader perlu tahu baris mana yang sedang diisi ("Jadwal 2, Hari"). */}
-              <fieldset className="grid min-w-0 gap-3 rounded-md border p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-start">
+              <fieldset className="grid min-w-0 grid-cols-2 items-start gap-3 rounded-3xl border-2 bg-background p-4 @sm:grid-cols-[1fr_1fr_auto]">
                 <legend className="sr-only">Jadwal {index + 1}</legend>
                 <Select
                   label="Hari"
+                  size="lg"
+                  shape="soft"
+                  className="col-span-full"
                   options={DAY_OPTIONS}
                   error={slotErrors?.dayOfWeek?.message}
                   {...register(`slots.${index}.dayOfWeek`)}
                 />
                 <Input
                   label="Mulai"
+                  size="lg"
+                  shape="soft"
                   type="time"
                   error={slotErrors?.startTime?.message}
                   {...register(`slots.${index}.startTime`)}
                 />
                 <Input
                   label="Selesai"
+                  size="lg"
+                  shape="soft"
                   type="time"
                   error={slotErrors?.endTime?.message}
                   {...register(`slots.${index}.endTime`)}
@@ -96,8 +103,8 @@ export function AvailabilityForm({ slots }: { slots: AvailabilitySlot[] }) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  className="sm:mt-7"
+                  shape="pill"
+                  className="justify-self-start @sm:mt-7.5"
                   aria-label={`Hapus jadwal ${index + 1}`}
                   ref={(element) => {
                     removeButtonsRef.current[index] = element;
@@ -111,16 +118,18 @@ export function AvailabilityForm({ slots }: { slots: AvailabilitySlot[] }) {
           );
         })}
       </ul>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Button
           ref={addButtonRef}
           type="button"
           variant="outline"
+          size="lg"
+          shape="pill"
           onClick={() => append({ dayOfWeek: "1", startTime: "08:00", endTime: "17:00" })}
         >
           Tambah jadwal
         </Button>
-        <Button type="submit" loading={isSubmitting} disabled={!isDirty}>
+        <Button type="submit" size="lg" shape="pill" loading={isSubmitting} disabled={!isDirty}>
           Simpan jadwal
         </Button>
       </div>

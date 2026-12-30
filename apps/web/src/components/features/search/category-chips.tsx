@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { ProviderCategoryOption, ProviderFilters } from "@/lib/api/provider-directory";
 import { cn } from "@/lib/utils/cn";
 
-import { CategoryIcon } from "./category-icon";
+import { CategoryIcon } from "@/components/features/stall/category-icon";
 import { searchHref } from "./search-href";
 
 type Chip = { slug: string; label: string };

@@ -19,17 +19,17 @@ describe("SidebarNav", () => {
     navigation.pathname = "/dashboard";
     render(<SidebarNav />);
 
-    const customer = screen.getByRole("list", { name: "Customer" });
-    expect(within(customer).getByRole("link", { name: "Ringkasan" })).toHaveAttribute("href", "/dashboard");
-    expect(within(customer).getByRole("link", { name: "Pesanan Saya" })).toHaveAttribute("href", "/dashboard/pesanan");
-
-    const provider = screen.getByRole("list", { name: "Provider" });
-    expect(within(provider).getByRole("link", { name: "Layanan Saya" })).toHaveAttribute("href", "/dashboard/layanan");
-    expect(within(provider).getByRole("link", { name: "Pesanan Masuk" })).toHaveAttribute(
-      "href",
-      "/dashboard/pesanan-masuk",
-    );
-    expect(within(provider).getByRole("link", { name: "Profil Provider" })).toHaveAttribute("href", "/dashboard/profil");
+    const items = (name: string) =>
+      within(screen.getByRole("list", { name }))
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]);
+    expect(items("Provider")).toEqual([
+      ["Ringkasan", "/dashboard"],
+      ["Pesanan Masuk", "/dashboard/pesanan-masuk"],
+      ["Layanan Saya", "/dashboard/layanan"],
+      ["Profil Provider", "/dashboard/profil"],
+    ]);
+    expect(items("Customer")).toEqual([["Pesanan Saya", "/dashboard/pesanan"]]);
   });
 
   it("aria-current hanya pada Ringkasan di /dashboard", () => {

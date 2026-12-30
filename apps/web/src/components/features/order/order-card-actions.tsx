@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { Button } from "@/components/ui/button";
-import { CardFooter } from "@/components/ui/card";
+import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { useNotify } from "@/components/ui/use-notify";
@@ -21,6 +20,14 @@ const LABELS: Record<OrderAction, string> = {
   START: "Mulai",
   COMPLETE: "Selesaikan",
   CANCEL: "Batalkan",
+};
+
+const VARIANTS: Record<OrderAction, ButtonVariant> = {
+  ACCEPT: "primary",
+  REJECT: "outline",
+  START: "secondary",
+  COMPLETE: "success",
+  CANCEL: "outline",
 };
 
 const SUCCESS_TITLES: Record<OrderAction, string> = {
@@ -45,11 +52,17 @@ export function OrderCardActions({
   order,
   as,
   titleRef,
+  doneFocusRef,
+  onBusyChange,
 }: {
   order: Order;
   as: OrderRole;
   /** Judul kartu: tujuan fokus setelah aksi selesai, karena tombolnya hilang. */
   titleRef: RefObject<HTMLHeadingElement | null>;
+  /** Pengganti judul kartu bila kartunya ikut hilang setelah aksi selesai. */
+  doneFocusRef?: RefObject<HTMLElement | null>;
+  /** `true` selama dialog terbuka atau aksi diproses. Harus stabil (useCallback). */
+  onBusyChange?: (order: Order, busy: boolean) => void;
 }) {
   const transition = useTransitionOrder();
   const notify = useNotify();
@@ -71,17 +84,21 @@ export function OrderCardActions({
   const dialogOutdated = dialog.open && pending === null && !actions.includes(dialog.action);
   useEffect(() => {
     if (!dialogOutdated) return;
-    returnFocusRef.current = titleRef.current;
+    returnFocusRef.current = (doneFocusRef ?? titleRef).current;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reaksi atas data BE; fokus harus diatur sebelum dialog tertutup.
     setDialog((current) => ({ ...current, open: false }));
     toast({ variant: "error", title: STATUS_CHANGED.title, description: STATUS_CHANGED.message });
-  }, [dialogOutdated, titleRef, toast]);
+  }, [dialogOutdated, titleRef, doneFocusRef, toast]);
 
   // Modal sudah memindahkan fokus saat menutup, tetapi React bisa mengembalikannya ke elemen yang
   // terfokus sebelum commit. Efek ini berjalan sesudahnya, jadi judul pasti yang terakhir.
   useEffect(() => {
     if (!dialog.open) returnFocusRef.current?.focus();
   }, [dialog.open]);
+
+  // Setelah efek fokus di atas: kartu baru boleh dilepas sesudah fokus pindah.
+  const busy = dialog.open || pending !== null;
+  useEffect(() => onBusyChange?.(order, busy), [order, busy, onBusyChange]);
 
   const closeDialog = () => setDialog((current) => ({ ...current, open: false }));
 
@@ -92,10 +109,10 @@ export function OrderCardActions({
   };
 
   /** Untuk aksi tanpa dialog. Tidak merebut fokus bila pengguna sudah pindah ke luar kartu. */
-  const focusTitle = () => {
+  const focusAfter = (target: HTMLElement | null) => {
     const focused = document.activeElement;
     const card = titleRef.current?.closest("li");
-    if (!focused || focused === document.body || card?.contains(focused)) titleRef.current?.focus();
+    if (!focused || focused === document.body || card?.contains(focused)) target?.focus();
   };
 
   const submit = async (action: OrderAction) => {
@@ -104,9 +121,9 @@ export function OrderCardActions({
     const confirmed = needsConfirm(action);
     setPending(action);
     setDialogError(undefined);
-    const finish = () => {
-      if (!confirmed) return focusTitle();
-      returnFocusRef.current = titleRef.current;
+    const finish = (target = (doneFocusRef ?? titleRef).current) => {
+      if (!confirmed) return focusAfter(target);
+      returnFocusRef.current = target;
       closeDialog();
     };
 
@@ -123,7 +140,8 @@ export function OrderCardActions({
         // Inline, bukan toast: dialog masih terbuka (lihat Modal `error`).
         setDialogError(result.message);
       } else if (result.kind === "retry") {
-        finish();
+        // Kartunya tetap ada untuk dicoba lagi.
+        finish(titleRef.current);
         toast({ variant: "error", title: "Aksi gagal", description: result.message });
       }
     } finally {
@@ -142,12 +160,14 @@ export function OrderCardActions({
   return (
     <>
       {actions.length > 0 && (
-        <CardFooter className="flex-wrap">
+        <div className="mt-auto flex flex-wrap gap-2.5">
           {actions.map((action) => (
             <Button
               key={action}
-              size="sm"
-              variant={needsConfirm(action) ? "outline" : "primary"}
+              size="lg"
+              shape="pill"
+              variant={VARIANTS[action]}
+              className="flex-1 md:flex-none"
               aria-label={`${LABELS[action]} pesanan ${orderName}`}
               loading={pending === action}
               disabled={pending !== null}
@@ -156,7 +176,7 @@ export function OrderCardActions({
               {LABELS[action]}
             </Button>
           ))}
-        </CardFooter>
+        </div>
       )}
       {/* Tetap ter-render walau aksi sudah kosong, agar penutupan dialog sempat mengatur fokus. */}
       <Modal

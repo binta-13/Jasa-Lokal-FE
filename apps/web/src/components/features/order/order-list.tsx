@@ -4,27 +4,25 @@ import Link from "next/link";
 import { useEffect, useRef, type MouseEvent } from "react";
 
 import { CardsSkeleton } from "@/components/features/dashboard/query-state";
+import { PageHeading } from "@/components/layout/page-heading";
 import { Button, buttonClassName } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { useOrders, type Order, type OrderRole, type OrderStatus, type OrdersPage } from "@/lib/api/order";
+import { useOrders, type OrderRole, type OrdersPage } from "@/lib/api/order";
 import { useMyProvider } from "@/lib/api/provider";
 import { cn } from "@/lib/utils/cn";
-import { formatDateTime, formatRupiah } from "@/lib/utils/format";
 
-import { OrderCardActions } from "./order-card-actions";
-import { OrderStatusBadge } from "./order-status-badge";
-import { ORDER_VIEWS, orderDetailHref, orderReviewHref } from "./order-views";
+import { OrderCard } from "./order-card";
+import { ORDER_VIEWS } from "./order-views";
 
 const REFRESHING = "Memuat ulang pesanan…";
 const REFRESH_FAILED = "Gagal memuat data terbaru.";
 
+// Dua kolom hanya bila tiap kartu muat 25rem di samping sidebar.
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,25rem),1fr))] gap-4";
+
 const hrefFor = (as: OrderRole, page: number) =>
   page > 1 ? `${ORDER_VIEWS[as].path}?page=${page}` : ORDER_VIEWS[as].path;
-const cardLinkClass =
-  "text-sm font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
-const REVIEW_STATUS: OrderStatus = "COMPLETED";
 const totalPagesOf = ({ total, pageSize }: OrdersPage) => Math.ceil(total / pageSize);
 
 /** Daftar pesanan beserta aksinya. `page` dari URL, diparse di server page. */
@@ -53,12 +51,7 @@ export function OrderList({ as, page }: { as: OrderRole; page: number }) {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-foreground focus:outline-hidden">
-          {title}
-        </h1>
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </div>
+      <PageHeading title={title} description={description} titleRef={headingRef} />
       {/* Selalu ter-render agar perubahannya diumumkan screen reader (pola /cari). */}
       <p role="status" className="sr-only">
         {statusText(page, orders)}
@@ -94,7 +87,7 @@ function summaryText(page: number, data: OrdersPage): string {
 }
 
 function Results({ as, page, query }: { as: OrderRole; page: number; query: ReturnType<typeof useOrders> }) {
-  if (query.isPending) return <CardsSkeleton count={4} />;
+  if (query.isPending) return <CardsSkeleton count={4} gridClassName={GRID} />;
   // Hanya bila belum ada data: muat ulang di latar yang gagal tidak menghapus daftar.
   if (!query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
 
@@ -121,7 +114,7 @@ function Results({ as, page, query }: { as: OrderRole; page: number; query: Retu
 
   return (
     <>
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className={GRID}>
         {items.map((order) => (
           <OrderCard key={order.orderId} order={order} as={as} />
         ))}
@@ -164,63 +157,6 @@ function ProviderEmpty() {
   }
   return (
     <EmptyState title="Belum ada pesanan masuk" description="Pesanan dari customer untuk layanan Anda akan tampil di sini." />
-  );
-}
-
-function OrderCard({ order, as }: { order: Order; as: OrderRole }) {
-  const orderName = `${order.serviceTitle}, ${formatDateTime(order.scheduledAt)}`;
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const rows: [string, string][] = [
-    ["Jadwal", formatDateTime(order.scheduledAt)],
-    ["Alamat", order.address],
-    ...(order.notes ? [["Catatan", order.notes] satisfies [string, string]] : []),
-    ["Total", formatRupiah(order.totalPrice)],
-  ];
-
-  return (
-    <Card as="li" className="flex min-w-0 flex-col">
-      <CardHeader className="items-start">
-        {/* Menerima fokus setelah aksi selesai; -1 agar tidak masuk urutan Tab. */}
-        <CardTitle
-          as="h2"
-          ref={titleRef}
-          tabIndex={-1}
-          className="max-w-full rounded-sm break-words focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          {order.serviceTitle}
-        </CardTitle>
-        <OrderStatusBadge status={order.status} />
-      </CardHeader>
-      <CardContent className="flex-1">
-        <dl className="space-y-2 text-sm">
-          {rows.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="whitespace-pre-line break-words text-foreground">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
-          <Link
-            href={orderDetailHref(as, order.orderId)}
-            aria-label={`Lihat detail pesanan ${orderName}`}
-            className={cardLinkClass}
-          >
-            Lihat detail
-          </Link>
-          {as === "customer" && order.status === REVIEW_STATUS && (
-            <Link
-              href={orderReviewHref(order.orderId)}
-              aria-label={`Beri ulasan untuk pesanan ${orderName}`}
-              className={cardLinkClass}
-            >
-              Beri ulasan
-            </Link>
-          )}
-        </div>
-      </CardContent>
-      <OrderCardActions order={order} as={as} titleRef={titleRef} />
-    </Card>
   );
 }
 

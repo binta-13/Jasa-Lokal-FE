@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils/cn";
 import { isActivePath } from "@/lib/utils/is-active-path";
 
 import { dashboardNavGroups, type NavGroup } from "./nav-config";
+import { NavIcon } from "./nav-icon";
 
 /**
  * Navigasi sidebar dasbor. Dirender dua kali (aside desktop dan drawer mobile),
@@ -15,7 +16,7 @@ import { dashboardNavGroups, type NavGroup } from "./nav-config";
  */
 export function SidebarNav({ groups = dashboardNavGroups }: { groups?: NavGroup[] }) {
   return (
-    <nav aria-label="Dasbor" className="flex flex-col gap-6">
+    <nav aria-label="Dasbor" className="flex flex-col">
       {groups.map((group) => (
         <SidebarNavGroup key={group.label} group={group} />
       ))}
@@ -28,12 +29,12 @@ function SidebarNavGroup({ group }: { group: NavGroup }) {
   const labelId = useId();
 
   return (
-    <div>
+    <div className="not-first:mt-7 not-first:border-t not-first:pt-3">
       {/* Bukan heading: sidebar mendahului h1 halaman di urutan DOM. */}
-      <p id={labelId} className="px-3 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <p id={labelId} className="sr-only">
         {group.label}
       </p>
-      <ul aria-labelledby={labelId} className="flex flex-col gap-1">
+      <ul aria-labelledby={labelId} className="flex flex-col gap-1.5">
         {group.items.map((item) => {
           const active = isActivePath(pathname, item.href, { exact: item.exact });
           return (
@@ -42,11 +43,14 @@ function SidebarNavGroup({ group }: { group: NavGroup }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "block rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors",
-                  "hover:bg-accent hover:text-accent-foreground",
-                  "aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground",
+                  "flex min-h-12 items-center gap-3 rounded-2xl px-4 transition-colors",
+                  item.icon ? "font-bold" : "font-semibold",
+                  active
+                    ? "bg-secondary text-secondary-foreground"
+                    : "text-foreground hover:bg-accent hover:text-accent-foreground",
                 )}
               >
+                {item.icon && <NavIcon name={item.icon} />}
                 {item.label}
               </Link>
             </li>

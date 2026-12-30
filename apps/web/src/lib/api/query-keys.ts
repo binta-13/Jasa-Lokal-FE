@@ -23,6 +23,8 @@ export const queryKeys = {
     detail: (id: string) => ["order", "detail", id] as const,
   },
   provider: {
+    /** Prefix profil sendiri dan direktori publik, untuk invalidasi. */
+    all: ["provider"] as const,
     me: ["provider", "me"] as const,
     list: (filters: ProviderFilters) => ["provider", "list", filters] as const,
     detail: (id: string) => ["provider", "detail", id] as const,
