@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
-
 import { CardsSkeleton } from "@/components/features/dashboard/query-state";
 import { OrderReview } from "@/components/features/review/order-review";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/layout/back-link";
+import { PageHeading } from "@/components/layout/page-heading";
+import { DateBox } from "@/components/ui/date-box";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { useMe } from "@/lib/api/auth";
@@ -13,7 +13,7 @@ import { useMyProvider } from "@/lib/api/provider";
 import { formatDateTime, formatRupiah } from "@/lib/utils/format";
 
 import { OrderStatusBadge } from "./order-status-badge";
-import { OrderTimeline } from "./order-timeline";
+import { getTimelineSteps, OrderTimeline } from "./order-timeline";
 import { ORDER_VIEWS } from "./order-views";
 
 /** Halaman detail pesanan. Aksi status tetap di daftar. */
@@ -22,13 +22,10 @@ export function OrderDetail({ as, id }: { as: OrderRole; id: string }) {
 
   return (
     <div className="space-y-6">
-      <Link
-        href={path}
-        className="inline-block text-sm font-medium text-primary hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span aria-hidden="true">← </span>Kembali ke {title}
-      </Link>
-      <h1 className="text-2xl font-bold text-foreground">Detail Pesanan</h1>
+      <div>
+        <BackLink href={path}>Kembali ke {title}</BackLink>
+        <PageHeading title="Detail Pesanan" />
+      </div>
       <Content as={as} id={id} />
     </div>
   );
@@ -61,12 +58,13 @@ function Content({ as, id }: { as: OrderRole; id: string }) {
       {order.isError && (
         <ErrorState title="Gagal memuat data terbaru" error={order.error} onRetry={() => void order.refetch()} />
       )}
-      <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
+      <OrderTimeline status={order.data.status} as={as} createdAt={order.data.createdAt} />
+      {/* Berdampingan bila keduanya ada dan muat; sendirian selebar halaman. */}
+      <div className="flex flex-wrap items-start gap-6 *:min-w-0 *:flex-[1_1_23rem]">
         <OrderSummary order={order.data} as={as} />
-        <OrderTimeline status={order.data.status} createdAt={order.data.createdAt} />
+        {/* BE hanya melayani ulasan pesanan untuk customer pemiliknya. */}
+        {as === "customer" && <OrderReview orderId={order.data.orderId} status={order.data.status} />}
       </div>
-      {/* BE hanya melayani ulasan pesanan untuk customer pemiliknya. */}
-      {as === "customer" && <OrderReview orderId={order.data.orderId} status={order.data.status} />}
     </>
   );
 }
@@ -83,32 +81,39 @@ function OrderNotFound() {
 
 function OrderSummary({ order, as }: { order: Order; as: OrderRole }) {
   const rows: [string, string][] = [
-    ["Nomor pesanan", order.orderId],
     ["Jadwal", formatDateTime(order.scheduledAt)],
     ["Alamat", order.address],
     ...(order.notes ? [["Catatan", order.notes] satisfies [string, string]] : []),
-    ["Total", formatRupiah(order.totalPrice)],
+    ["Nomor pesanan", order.orderId],
     ["Waktu dibuat", formatDateTime(order.createdAt)],
   ];
 
   return (
-    <Card as="section" aria-labelledby="pesanan-title" className="min-w-0">
-      <CardHeader className="items-start">
-        <CardTitle as="h2" id="pesanan-title" className="max-w-full break-words">
-          {order.serviceTitle}
-        </CardTitle>
-        <OrderStatusBadge status={order.status} as={as} />
-      </CardHeader>
-      <CardContent>
-        <dl className="space-y-3 text-sm">
-          {rows.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="whitespace-pre-line break-words text-foreground">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </CardContent>
-    </Card>
+    <section aria-labelledby="pesanan-title" className="space-y-5.5 rounded-3xl border-2 bg-background p-5 md:p-7">
+      <div className="flex gap-4 md:gap-4.5">
+        <DateBox iso={order.scheduledAt} />
+        <div className="min-w-0 space-y-1.5">
+          <h2 id="pesanan-title" className="text-xl leading-tight font-extrabold tracking-tight wrap-anywhere md:text-2xl">
+            {order.serviceTitle}
+          </h2>
+          {/* Badge ada di kartu timeline, yang tidak tampil bila status belum dikenal FE. */}
+          {!getTimelineSteps(order.status) && <OrderStatusBadge status={order.status} as={as} />}
+          <dl>
+            <dt className="text-sm text-muted-foreground">Total</dt>
+            <dd className="text-xl leading-tight font-extrabold tracking-tight wrap-anywhere md:text-2xl">
+              {formatRupiah(order.totalPrice)}
+            </dd>
+          </dl>
+        </div>
+      </div>
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-x-7 gap-y-3.5">
+        {rows.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="font-semibold wrap-anywhere whitespace-pre-line">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

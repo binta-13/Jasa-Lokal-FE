@@ -3,14 +3,13 @@
 import { useEffect, useRef } from "react";
 
 import { REVIEW_SECTION_ID } from "@/components/features/order/order-views";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { OrderStatus } from "@/lib/api/order";
 import { useOrderReview } from "@/lib/api/review";
 
-import { ReviewContent } from "./review-content";
 import { ReviewForm } from "./review-form";
+import { ReviewNote } from "./review-note";
 
 // Ulasan hanya mungkin ada setelah pesanan selesai. COMPLETED ikut karena REVIEWED menyusul dari BE.
 const REVIEWABLE_STATUSES: ReadonlySet<string> = new Set<OrderStatus>(["COMPLETED", "REVIEWED"]);
@@ -42,33 +41,35 @@ export function OrderReview({ orderId, status }: { orderId: string; status: stri
   };
 
   return (
-    <Card as="section" id={REVIEW_SECTION_ID} aria-labelledby="ulasan-title">
-      <CardHeader>
-        {/* scroll-mt: tidak tertutup header dasbor yang sticky. */}
-        <CardTitle
-          as="h2"
-          id="ulasan-title"
-          ref={headingRef}
-          tabIndex={-1}
-          className="scroll-mt-24 rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          Ulasan
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {review.data ? (
-          <ReviewContent review={review.data} />
-        ) : canReview ? (
-          <ReviewForm orderId={orderId} onLoadReview={loadReview} onDone={focusHeading} />
-        ) : review.isPending ? (
-          <div role="status" aria-busy="true">
-            <span className="sr-only">Memuat ulasan…</span>
-            <Skeleton className="h-16" />
-          </div>
-        ) : (
-          <ErrorState title="Gagal memuat ulasan" error={review.error} onRetry={() => void review.refetch()} />
-        )}
-      </CardContent>
-    </Card>
+    <section
+      id={REVIEW_SECTION_ID}
+      aria-labelledby="ulasan-title"
+      // Merah error dan garis tepi field digelapkan: warna bawaannya kurang kontras di atas kuning.
+      className="space-y-4.5 rounded-3xl bg-sun p-5 text-sun-foreground [--destructive:var(--accent-foreground)] [--input:var(--foreground)] md:p-7"
+    >
+      {/* scroll-mt: tidak tertutup header dasbor yang sticky. */}
+      <h2
+        id="ulasan-title"
+        ref={headingRef}
+        tabIndex={-1}
+        className="scroll-mt-24 rounded-sm text-2xl leading-tight font-extrabold tracking-tight focus:outline-hidden focus-visible:ring-3 focus-visible:ring-foreground md:text-3xl"
+      >
+        Ulasan
+      </h2>
+      {review.data ? (
+        <div className="rounded-2xl bg-background p-5 text-foreground">
+          <ReviewNote review={review.data} />
+        </div>
+      ) : canReview ? (
+        <ReviewForm orderId={orderId} onLoadReview={loadReview} onDone={focusHeading} />
+      ) : review.isPending ? (
+        <div role="status" aria-busy="true">
+          <span className="sr-only">Memuat ulasan…</span>
+          <Skeleton className="h-24" />
+        </div>
+      ) : (
+        <ErrorState title="Gagal memuat ulasan" error={review.error} onRetry={() => void review.refetch()} />
+      )}
+    </section>
   );
 }

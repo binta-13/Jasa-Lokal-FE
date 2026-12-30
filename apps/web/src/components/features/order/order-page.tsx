@@ -14,7 +14,7 @@ import { useMyProvider } from "@/lib/api/provider";
 import { isNotFoundError } from "@/lib/api/provider-directory";
 
 import { OrderCreated } from "./order-created";
-import { OrderForm } from "./order-form";
+import { ORDER_LAYOUT, OrderForm } from "./order-form";
 
 /**
  * Isi halaman /layanan/[id]/pesan setelah SessionGate (user pasti login). h1 ada di page.tsx.
@@ -36,10 +36,10 @@ export function OrderPage({ id }: { id: string }) {
 
   if (service.isPending || myProvider.isPending) {
     return (
-      <div role="status" aria-busy="true" className="space-y-4">
+      <div role="status" aria-busy="true" className={ORDER_LAYOUT}>
         <span className="sr-only">Memuat form pesanan…</span>
-        <Skeleton className="h-32" />
-        <Skeleton className="h-64" />
+        <Skeleton className="h-60 lg:order-last" />
+        <Skeleton className="h-128" />
       </div>
     );
   }
@@ -51,7 +51,7 @@ export function OrderPage({ id }: { id: string }) {
         title="Ini layanan Anda sendiri, jadi tidak bisa dipesan."
         description="Anda bisa mengubah atau menonaktifkan layanan ini dari dashboard provider."
         action={
-          <Link href="/dashboard/layanan" className={buttonClassName({ variant: "outline", size: "sm" })}>
+          <Link href="/dashboard/layanan" className={buttonClassName({ variant: "outline", shape: "pill" })}>
             Kelola layanan saya
           </Link>
         }

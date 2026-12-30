@@ -61,12 +61,18 @@ describe("ulasan di detail pesanan", () => {
     expect(await screen.findByText("4 dari 5 bintang")).toBeInTheDocument();
 
     const region = within(await section());
-    expect(region.getByText("★★★★☆")).toHaveAttribute("aria-hidden", "true");
+    expect(region.getByText("★4")).toHaveAttribute("aria-hidden", "true");
     expect(region.getByText("24 Desember 2026")).toHaveAttribute("datetime", "2026-12-24T03:00:00.000Z");
     const comment = region.getByText(/dan cepat/);
     expect(comment.textContent).toBe("Rapi\n<b>dan cepat</b>");
-    expect(comment).toHaveClass("whitespace-pre-line", "break-words");
+    expect(comment).toHaveClass("whitespace-pre-line", "wrap-anywhere");
     expect(ids).toEqual([ID]);
+  });
+
+  it.each([1, 2, 3, 4, 5])("rating %i tampil di gelembung dan untuk screen reader", async (rating) => {
+    setup("REVIEWED", () => ok(review({ rating })));
+    expect(await screen.findByText(`${rating} dari 5 bintang`)).toBeInTheDocument();
+    expect((await section()).querySelector("p")?.textContent).toBe(`★${rating}${rating} dari 5 bintang`);
   });
 
   it("tanpa komentar: hanya bintang dan tanggal", async () => {

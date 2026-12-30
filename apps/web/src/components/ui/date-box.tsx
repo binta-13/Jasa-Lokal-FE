@@ -2,10 +2,11 @@ import { formatDateParts } from "@/lib/utils/format";
 
 /**
  * Kotak tanggal seperti kalender sobek. Hanya hiasan: tanggal lengkapnya wajib ada sebagai teks di
- * dekatnya. Tidak tampil bila `iso` tidak valid.
+ * dekatnya. Bila `iso` tidak valid, kotak tidak tampil, atau tanpa tanggal bila `placeholder` (tinggi
+ * tempatnya tetap saat tanggal dipilih).
  */
-export function DateBox({ iso }: { iso: string }) {
-  const parts = formatDateParts(iso);
+export function DateBox({ iso, placeholder = false }: { iso: string; placeholder?: boolean }) {
+  const parts = formatDateParts(iso) ?? (placeholder ? { weekday: "Hari", day: "?", month: "Bulan" } : null);
   if (!parts) return null;
   return (
     <div

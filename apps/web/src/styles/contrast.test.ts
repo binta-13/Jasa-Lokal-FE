@@ -63,6 +63,7 @@ const pairs: [string, string, number][] = [
   ["warning-foreground", "warning", 4.5],
   ["inverse-foreground", "inverse", 4.5],
   ["inverse-muted", "inverse", 4.5],
+  ["sun", "inverse", 4.5], // harga di papan layanan
   ["input", "background", 3],
   ["input", "surface", 3],
   ["ring", "background", 3],
@@ -76,6 +77,8 @@ const pairs: [string, string, number][] = [
   ["warning", "background", 3],
   // Warna fasad dan malam (JK-51).
   ["sun-foreground", "sun", 4.5],
+  ["muted-foreground", "sun", 4.5], // jumlah karakter di form ulasan
+  ["accent-foreground", "sun", 4.5], // error di form ulasan
   ["teal-foreground", "teal", 4.5],
   ["salmon-foreground", "salmon", 4.5],
   ["navy-foreground", "navy", 4.5],
@@ -89,6 +92,7 @@ const pairs: [string, string, number][] = [
   ["night-muted", "night", 4.5],
   ["night-foreground", "night-deep", 4.5],
   ["night-muted", "night-deep", 4.5],
+  ["background", "road", 3], // tanda tahap di timeline pesanan
   ["ring", "sky", 3],
   ["ring", "sun", 3], // tombol di papan warung dasbor
   ["ring", "night", 3],

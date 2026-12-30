@@ -3,12 +3,13 @@
 import { useEffect, useRef } from "react";
 
 import { CardsSkeleton } from "@/components/features/dashboard/query-state";
-import { ReviewContent } from "@/components/features/review/review-content";
+import { ReviewNote } from "@/components/features/review/review-note";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { useProviderReviews, type ProviderReviewsPage, type Review } from "@/lib/api/review";
+
+import { SECTION_TITLE } from "./provider-front";
 
 /** Ulasan publik provider, terbaru dulu. Gagal memuat hanya berdampak pada bagian ini. */
 export function ProviderReviews({ providerId }: { providerId: string }) {
@@ -24,8 +25,8 @@ export function ProviderReviews({ providerId }: { providerId: string }) {
     );
 
   return (
-    <section aria-labelledby="ulasan-title" className="space-y-4">
-      <h2 id="ulasan-title" className="text-lg font-semibold text-foreground">
+    <section aria-labelledby="ulasan-title" className="space-y-5">
+      <h2 id="ulasan-title" className={SECTION_TITLE}>
         Ulasan
       </h2>
       {content}
@@ -83,18 +84,15 @@ function ReviewList({ query, pages }: ReviewListProps) {
   const failed = isFetchNextPageError && !isFetchingNextPage;
   return (
     <>
-      <ul ref={listRef} aria-label="Daftar ulasan" className="grid gap-4">
+      <ul ref={listRef} aria-label="Daftar ulasan" className="grid gap-4 md:grid-cols-2">
         {items.map((review) => (
-          <Card
-            as="li"
+          <li
             key={review.reviewId}
             tabIndex={-1}
-            className="min-w-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-w-0 rounded-3xl border-2 p-4.5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:p-6"
           >
-            <CardContent className="pt-4 sm:pt-6">
-              <ReviewContent review={review} />
-            </CardContent>
-          </Card>
+            <ReviewNote review={review} />
+          </li>
         ))}
       </ul>
       <p role="status" className="text-sm text-muted-foreground">
@@ -107,7 +105,14 @@ function ReviewList({ query, pages }: ReviewListProps) {
       )}
       {hasNextPage && (
         // Tidak dinonaktifkan saat memuat agar fokus keyboard tidak hilang.
-        <Button ref={buttonRef} variant="outline" aria-busy={isFetchingNextPage} onClick={() => void loadMore()}>
+        <Button
+          ref={buttonRef}
+          variant="outline"
+          size="lg"
+          shape="pill"
+          aria-busy={isFetchingNextPage}
+          onClick={() => void loadMore()}
+        >
           {isFetchingNextPage ? "Memuat…" : failed ? "Coba lagi" : "Muat lainnya"}
         </Button>
       )}

@@ -5,17 +5,16 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
+import { SECTION_TITLE } from "@/components/features/provider-detail/provider-front";
 import { Button, buttonClassName } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import type { CatalogService } from "@/lib/api/catalog";
 import { useCreateOrder, type CreatedOrder } from "@/lib/api/order";
-import { useProvider } from "@/lib/api/provider-directory";
-import { formatRupiah } from "@/lib/utils/format";
 
 import { describeOrderError, type OrderSubmitError } from "./order-errors";
+import { OrderReceipt } from "./order-receipt";
 import {
   minScheduleValue,
   NOTES_MAX,
@@ -24,6 +23,9 @@ import {
   type OrderFormInput,
   type OrderFormValues,
 } from "./order-schemas";
+
+/** Struk di atas form; di layar lebar pindah ke kanan. Tidak menempel, agar tidak menutupi form. */
+export const ORDER_LAYOUT = "grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8";
 
 type BlockingError = Extract<OrderSubmitError, { kind: "blocking" }>;
 
@@ -60,8 +62,9 @@ export function OrderForm({ service, onCreated, onReloadService }: OrderFormProp
   // Dihitung sekali saat form tampil; jadwal yang sempat lewat tetap ditolak validasi.
   const [minSchedule] = useState(() => minScheduleValue());
   const [timeZone] = useState(localTimeZoneLabel);
+  const [scheduledAt, notes] = useWatch({ control, name: ["scheduledAt", "notes"] });
   // Sama dengan validasi dan nilai yang dikirim (setelah trim).
-  const notesLength = useWatch({ control, name: "notes" }).trim().length;
+  const notesLength = notes.trim().length;
 
   const [blocking, setBlocking] = useState<BlockingError | null>(null);
   const [reloading, setReloading] = useState(false);
@@ -113,19 +116,26 @@ export function OrderForm({ service, onCreated, onReloadService }: OrderFormProp
   };
 
   return (
-    <div className="space-y-6">
-      <ServiceSummary service={service} />
+    <div className={ORDER_LAYOUT}>
+      <div className="min-w-0 lg:order-last">
+        <OrderReceipt service={service} scheduledAt={scheduledAt} />
+      </div>
 
-      <section aria-labelledby="detail-pesanan-title" className="space-y-4">
-        <h2 id="detail-pesanan-title" className="text-lg font-semibold text-foreground">
+      <section
+        aria-labelledby="detail-pesanan-title"
+        className="relative min-w-0 space-y-5 rounded-3xl bg-background p-5 text-foreground md:p-9"
+      >
+        <h2 id="detail-pesanan-title" className={SECTION_TITLE}>
           Detail pesanan
         </h2>
         {/* noValidate: validasi oleh Zod agar pesan error konsisten, bukan bubble bawaan browser.
             handleSubmit dipanggil di dalam handler karena onSubmit membaca ref (aturan react-hooks/refs). */}
-        <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)} className="space-y-4">
+        <form noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)} className="space-y-5">
           <Input
             label="Tanggal dan jam"
             type="datetime-local"
+            size="lg"
+            shape="soft"
             min={minSchedule}
             required
             helperText={`Waktu setempat (${timeZone}).`}
@@ -134,6 +144,7 @@ export function OrderForm({ service, onCreated, onReloadService }: OrderFormProp
           />
           <Textarea
             label="Alamat lengkap"
+            shape="soft"
             rows={3}
             autoComplete="street-address"
             required
@@ -142,6 +153,8 @@ export function OrderForm({ service, onCreated, onReloadService }: OrderFormProp
           />
           <Textarea
             label="Catatan untuk penyedia (opsional)"
+            shape="soft"
+            rows={3}
             helperText={`${notesLength}/${NOTES_MAX}`}
             error={errors.notes?.message}
             {...register("notes")}
@@ -152,50 +165,34 @@ export function OrderForm({ service, onCreated, onReloadService }: OrderFormProp
               ref={alertRef}
               role="alert"
               tabIndex={-1}
-              className="space-y-3 rounded-lg border border-destructive bg-background p-4 focus:outline-hidden"
+              className="space-y-3 rounded-2xl border-2 border-destructive bg-background p-4 focus:outline-hidden"
             >
               <p className="text-sm text-foreground">{blocking.message}</p>
               {blocking.action === "reload-service" && (
-                <Button variant="outline" size="sm" loading={reloading} onClick={() => void reloadService()}>
+                <Button variant="outline" shape="pill" loading={reloading} onClick={() => void reloadService()}>
                   Muat ulang data layanan
                 </Button>
               )}
               {blocking.action === "search-other" && (
-                <Link href="/cari" className={buttonClassName({ variant: "outline", size: "sm" })}>
+                <Link href="/cari" className={buttonClassName({ variant: "outline", shape: "pill" })}>
                   Cari layanan lain
                 </Link>
               )}
             </div>
           )}
 
-          <Button type="submit" size="lg" loading={isSubmitting} disabled={Boolean(blocking)} className="w-full sm:w-auto">
+          <Button
+            type="submit"
+            size="lg"
+            shape="pill"
+            loading={isSubmitting}
+            disabled={Boolean(blocking)}
+            className="w-full sm:w-auto"
+          >
             Kirim pesanan
           </Button>
         </form>
       </section>
     </div>
-  );
-}
-
-function ServiceSummary({ service }: { service: CatalogService }) {
-  // Nama penyedia hanya informasi: bila gagal dimuat, baris ini tidak tampil (fail-open).
-  const provider = useProvider(service.providerId);
-
-  return (
-    <section aria-labelledby="ringkasan-layanan-title">
-      <Card>
-        <CardContent className="space-y-1 pt-6">
-          <h2 id="ringkasan-layanan-title" className="text-lg font-semibold text-foreground">
-            {service.title}
-          </h2>
-          {provider.data && <p className="text-sm text-muted-foreground">Penyedia: {provider.data.displayName}</p>}
-          <p className="pt-1 font-semibold text-foreground">
-            {formatRupiah(service.price)}
-            {service.priceType === "HOURLY" && <span className="font-normal text-muted-foreground"> / jam</span>}
-          </p>
-          <p className="text-sm text-muted-foreground">Total akhir dihitung sistem saat pesanan dibuat.</p>
-        </CardContent>
-      </Card>
-    </section>
   );
 }

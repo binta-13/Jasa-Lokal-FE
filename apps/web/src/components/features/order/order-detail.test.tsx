@@ -84,15 +84,40 @@ describe("halaman detail pesanan", () => {
 
     const timeline = within(screen.getByRole("region", { name: "Status pesanan" }));
     expect(timeline.getByText("Dibayar").closest("li")).toHaveAttribute("aria-current", "step");
+    // Satu badge saja, di kartu timeline.
+    expect(timeline.getByText("Sudah dibayar")).toBeInTheDocument();
     // Aksi tetap di daftar.
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["customer", "bg-warning"],
+    ["provider", "bg-border"],
+  ] as const)("%s: badge menunggu pembayaran memakai warna sesuai peran", async (as, className) => {
+    mockSession({ provider: true });
+    mockOrder(() => ok(order({ status: "PENDING_PAYMENT" })));
+    await renderPage(as);
+    expect(await screen.findByText("Menunggu pembayaran")).toHaveClass(className);
+  });
+
+  it("provider tidak melihat bagian ulasan", async () => {
+    mockSession({ provider: true });
+    const reviews = vi.fn(() => fail(403, "FORBIDDEN", "Pesan BE"));
+    server.use(http.get(`${API}/review/reviews/order/:id`, reviews));
+    mockOrder(() => ok(order({ status: "COMPLETED" })));
+    await renderPage("provider");
+    expect(await screen.findByRole("region", { name: "Servis AC" })).toBeInTheDocument();
+    expect(screen.queryByText("Ulasan")).not.toBeInTheDocument();
+    expect(reviews).not.toHaveBeenCalled();
   });
 
   it("tanpa catatan dan status tidak dikenal: badge tampil, catatan dan timeline tidak", async () => {
     mockSession({ provider: false });
     mockOrder(() => ok(order({ status: "DISPUTED" })));
     await renderPage("customer");
-    expect(await screen.findByText("DISPUTED")).toBeInTheDocument();
+    const summary = await screen.findByRole("region", { name: "Servis AC" });
+    expect(screen.getAllByText("DISPUTED")).toHaveLength(1);
+    expect(within(summary).getByText("DISPUTED")).toBeInTheDocument();
     expect(screen.queryByText("Catatan")).not.toBeInTheDocument();
     expect(screen.queryByText("Status pesanan")).not.toBeInTheDocument();
   });
@@ -169,6 +194,9 @@ describe("halaman detail pesanan", () => {
     mockOrder(() => ok(order({ status: "ACCEPTED" })));
     fireEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
     expect(await screen.findByText("Diterima penyedia")).toBeInTheDocument();
+    // Timeline mengikuti data terbaru tanpa memuat ulang halaman.
+    expect(screen.getByText("Diterima").closest("li")).toHaveAttribute("aria-current", "step");
+    expect(screen.getByText("Dibayar").closest("li")).not.toHaveAttribute("aria-current");
     await waitFor(() => expect(screen.queryByText("Gagal memuat data terbaru")).not.toBeInTheDocument());
 
     mockOrder(() => fail(403, "FORBIDDEN", "Pesan BE"));
