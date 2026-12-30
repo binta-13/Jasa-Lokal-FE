@@ -1,10 +1,15 @@
 // Data navigasi statis. Rute yang halamannya belum dibuat akan 404 sampai tiketnya dikerjakan.
 
+export type NavIconName = "home" | "orders" | "services" | "stall";
+
 export type NavItem = {
   label: string;
   href: string;
   /** Aktif hanya bila pathname sama persis (tidak untuk sub-path). */
   exact?: boolean;
+  icon?: NavIconName;
+  /** Label di tab HP. Item tanpa `tab` hanya ada di sidebar dan drawer. */
+  tab?: string;
 };
 
 export type NavGroup = {
@@ -30,30 +35,31 @@ export const footerNavItems: NavItem[] = [
   { label: "Kebijakan Privasi", href: "/privasi" },
 ];
 
+const overviewItem: NavItem = { label: "Ringkasan", href: "/dashboard", exact: true, icon: "home", tab: "Ringkasan" };
+const myOrdersItem: NavItem = { label: "Pesanan Saya", href: "/dashboard/pesanan" };
+
 const customerNavGroup: NavGroup = {
   label: "Customer",
-  items: [
-    { label: "Ringkasan", href: "/dashboard", exact: true },
-    { label: "Pesanan Saya", href: "/dashboard/pesanan" },
-  ],
+  items: [overviewItem, { ...myOrdersItem, icon: "orders", tab: "Pesanan Saya" }],
+};
+
+const becomeProviderNavGroup: NavGroup = {
+  label: "Provider",
+  items: [{ label: "Jadi Provider", href: "/dashboard/profil", icon: "stall", tab: "Jadi Provider" }],
 };
 
 const providerNavGroup: NavGroup = {
   label: "Provider",
   items: [
-    { label: "Layanan Saya", href: "/dashboard/layanan" },
-    { label: "Pesanan Masuk", href: "/dashboard/pesanan-masuk" },
-    { label: "Profil Provider", href: "/dashboard/profil" },
+    overviewItem,
+    { label: "Pesanan Masuk", href: "/dashboard/pesanan-masuk", icon: "orders", tab: "Pesanan" },
+    { label: "Layanan Saya", href: "/dashboard/layanan", icon: "services", tab: "Layanan" },
+    { label: "Profil Provider", href: "/dashboard/profil", icon: "stall", tab: "Profil" },
   ],
 };
 
-const becomeProviderNavGroup: NavGroup = {
-  label: "Provider",
-  items: [{ label: "Jadi Provider", href: "/dashboard/profil" }],
-};
-
-// Semua grup; dipakai sebagai default dan di test.
-export const dashboardNavGroups: NavGroup[] = [customerNavGroup, providerNavGroup];
+// Menu provider; dipakai sebagai default dan di test.
+export const dashboardNavGroups: NavGroup[] = [providerNavGroup, { label: "Customer", items: [myOrdersItem] }];
 
 /**
  * Menu sesuai profil provider. Role di BE tetap USER setelah daftar provider, jadi penanda
@@ -61,5 +67,5 @@ export const dashboardNavGroups: NavGroup[] = [customerNavGroup, providerNavGrou
  */
 export function getDashboardNavGroups(hasProviderProfile: boolean | undefined): NavGroup[] {
   if (hasProviderProfile === undefined) return [customerNavGroup];
-  return [customerNavGroup, hasProviderProfile ? providerNavGroup : becomeProviderNavGroup];
+  return hasProviderProfile ? dashboardNavGroups : [customerNavGroup, becomeProviderNavGroup];
 }

@@ -63,7 +63,7 @@ export function DashboardDrawer({ children }: { children: ReactNode }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpenedAt(pathname)}
-        className={buttonClassName({ variant: "ghost", size: "sm" })}
+        className={buttonClassName({ variant: "ghost", size: "sm", className: "-ml-3 min-h-11" })}
       >
         <span className="sr-only">Buka menu</span>
         <svg
