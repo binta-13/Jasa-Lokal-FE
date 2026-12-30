@@ -38,7 +38,7 @@ describe("getTimelineSteps", () => {
 
 describe("OrderTimeline", () => {
   it.each(ORDER_STATUSES)("%s: satu tahap saat ini, dan waktu hanya di Pesanan dibuat", (status) => {
-    const { container } = render(<OrderTimeline status={status} createdAt={CREATED_AT} />);
+    const { container } = render(<OrderTimeline status={status} as="customer" createdAt={CREATED_AT} />);
 
     const list = within(screen.getByRole("region", { name: "Status pesanan" })).getByRole("list");
     expect(list.tagName).toBe("OL");
@@ -55,7 +55,7 @@ describe("OrderTimeline", () => {
   });
 
   it("keadaan tahap dibedakan lewat teks, bukan hanya warna", () => {
-    render(<OrderTimeline status="PAID" createdAt={CREATED_AT} />);
+    render(<OrderTimeline status="PAID" as="customer" createdAt={CREATED_AT} />);
     const [created, paid, accepted] = screen.getAllByRole("listitem");
     expect(created).toHaveTextContent("Sudah dilalui");
     expect(within(paid!).getByText("Tahap saat ini")).not.toHaveClass("sr-only");
@@ -63,7 +63,7 @@ describe("OrderTimeline", () => {
   });
 
   it.each(ORDER_STATUSES)("%s: motor hanya untuk pesanan yang tidak berhenti", (status) => {
-    const { container } = render(<OrderTimeline status={status} createdAt={CREATED_AT} />);
+    const { container } = render(<OrderTimeline status={status} as="customer" createdAt={CREATED_AT} />);
     const stopped = ["REJECTED", "CANCELLED", "EXPIRED"].includes(status);
     const current = container.querySelector<HTMLElement>("[aria-current=step]")!;
     const motorbikes = container.querySelectorAll('svg[viewBox="0 0 130 76"]');
@@ -75,7 +75,7 @@ describe("OrderTimeline", () => {
   });
 
   it("status tidak dikenal: tidak menampilkan apa pun, termasuk judulnya", () => {
-    const { container } = render(<OrderTimeline status="DISPUTED" createdAt={CREATED_AT} />);
+    const { container } = render(<OrderTimeline status="DISPUTED" as="customer" createdAt={CREATED_AT} />);
     expect(container).toBeEmptyDOMElement();
   });
 });
