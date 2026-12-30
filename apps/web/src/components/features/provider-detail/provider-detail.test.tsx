@@ -71,9 +71,9 @@ describe("ProviderDetail", () => {
     const first = (await screen.findByRole("heading", { level: 3, name: "Layanan 1" })).closest("li") as HTMLElement;
     expect(first).toHaveTextContent("Rp 75.000");
     expect(within(first).getByRole("link", { name: "Layanan 1" })).toHaveAttribute("href", "/layanan/s-1");
-    expect(first).not.toHaveTextContent("/ jam");
+    expect(first).not.toHaveTextContent("per jam");
     const second = screen.getByRole("heading", { level: 3, name: "Layanan 2" }).closest("li") as HTMLElement;
-    expect(second).toHaveTextContent("Rp 50.000 / jam");
+    expect(second).toHaveTextContent("Rp 50.000 per jam");
 
     // Belum bisa dipesan (JK-28): tidak ada tombol sama sekali.
     expect(screen.queryAllByRole("button")).toHaveLength(0);
@@ -98,6 +98,51 @@ describe("ProviderDetail", () => {
     expect(screen.getByText("Belum ada ulasan")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Kategori" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Tentang" })).not.toBeInTheDocument();
+  });
+
+  const front = async (overrides: object) => {
+    mockApi({ provider: () => ok({ ...providerFixture, ...overrides }) });
+    renderWithClient(<ProviderDetail id={ID} />);
+    const title = await screen.findByRole("heading", { level: 1 });
+    return title.parentElement?.parentElement as HTMLElement;
+  };
+
+  it("papan depan memakai warna kategori pertama dan inisial sebagai hiasan", async () => {
+    const board = await front({});
+    expect(board).toHaveClass("bg-sun", "text-sun-foreground");
+    expect(within(board).getByText("BT")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it.each([
+    ["tanpa kategori", []],
+    ["kategori tak dikenal", [{ id: "c-9", name: "Lainnya", slug: "constructor" }]],
+  ])("%s: papan putih, bukan warna langit yang menyatu dengan latar", async (_, categories) => {
+    const board = await front({ categories });
+    expect(board).toHaveClass("bg-background");
+    expect(board).not.toHaveClass("bg-sky");
+  });
+
+  it("kota kosong dan tanpa ulasan: tidak ada pemisah menggantung maupun rating 0", async () => {
+    const board = await front({ city: "", ratingAvg: "0", ratingCount: 0 });
+    expect(within(board).getByText("Belum ada ulasan").closest("p")?.textContent).toBe("Belum ada ulasan");
+    expect(board).not.toHaveTextContent(/★|0,0|·/);
+  });
+
+  it("nama panjang dan banyak kategori: semua tampil dan bisa terpotong ke baris baru", async () => {
+    const displayName = "PerusahaanPemeliharaanPendinginRuangan".repeat(3);
+    const categories = Array.from({ length: 7 }, (_, i) => ({ id: `c-${i}`, name: `Kategori ${i}`, slug: `kategori-${i}` }));
+    const board = await front({ displayName, city: "Kepulauan".repeat(5), categories });
+
+    expect(within(board).getByRole("heading", { level: 1, name: displayName })).toHaveClass("wrap-anywhere");
+    expect(within(board).getByText("Kepulauan".repeat(5)).closest("p")).toHaveClass("wrap-anywhere");
+    const chips = within(board).getByRole("list", { name: "Kategori" });
+    expect(chips).toHaveClass("flex-wrap");
+    expect(within(chips).getAllByRole("link")).toHaveLength(7);
+  });
+
+  it("nama tanpa huruf memakai ikon kategori", async () => {
+    const board = await front({ displayName: "***" });
+    expect(board.querySelector("span[aria-hidden] > svg")).toBeInTheDocument();
   });
 
   it("menampilkan skeleton saat memuat", () => {
@@ -137,7 +182,7 @@ describe("ProviderDetail", () => {
     mockApi({ services: () => fail(500, "INTERNAL_ERROR", "Layanan gagal dimuat.") });
     renderWithClient(<ProviderDetail id={ID} />);
 
-    const section = (await screen.findByRole("heading", { level: 2, name: "Layanan" })).closest("section") as HTMLElement;
+    const section = (await screen.findByRole("heading", { level: 2, name: "Layanan dan harga" })).closest("section") as HTMLElement;
     expect(await within(section).findByRole("alert")).toHaveTextContent("Layanan gagal dimuat.");
     expect(screen.getByRole("heading", { level: 1, name: "Budi Teknik" })).toBeInTheDocument();
   });

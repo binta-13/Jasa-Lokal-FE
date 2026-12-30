@@ -63,6 +63,7 @@ const pairs: [string, string, number][] = [
   ["warning-foreground", "warning", 4.5],
   ["inverse-foreground", "inverse", 4.5],
   ["inverse-muted", "inverse", 4.5],
+  ["sun", "inverse", 4.5], // harga di papan layanan
   ["input", "background", 3],
   ["input", "surface", 3],
   ["ring", "background", 3],

@@ -4,7 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { CardsSkeleton } from "@/components/features/dashboard/query-state";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CategoryIcon } from "@/components/features/stall/category-icon";
+import { categoryTone, FALLBACK_TONE } from "@/components/features/stall/category-tone";
+import { initials } from "@/components/features/stall/initials";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { useProviderServices, type CatalogService } from "@/lib/api/catalog";
@@ -12,9 +14,8 @@ import { isNotFoundError, useProvider, type PublicProvider } from "@/lib/api/pro
 import { formatRating, formatRupiah } from "@/lib/utils/format";
 
 import { ProviderDetailSkeleton } from "./provider-detail-skeleton";
+import { PROFILE_BODY, ProviderFront, SECTION_TITLE } from "./provider-front";
 import { ProviderReviews } from "./provider-reviews";
-
-const headingClass = "text-2xl font-bold text-foreground sm:text-3xl";
 
 /**
  * Profil publik provider beserta layanan aktifnya. Data biasanya sudah di-prefetch di server;
@@ -28,8 +29,8 @@ export function ProviderDetail({ id }: { id: string }) {
     // 404 dari BE (provider tidak ada atau belum VERIFIED) memakai halaman not-found route.
     if (isNotFoundError(provider.error)) notFound();
     return (
-      <div className="space-y-4">
-        <h1 className={headingClass}>Profil provider</h1>
+      <div className="mx-auto max-w-6xl space-y-4 px-4 py-10 sm:px-6 md:py-16">
+        <h1 className="text-3xl leading-tight font-extrabold tracking-tighter md:text-5xl">Profil provider</h1>
         <ErrorState error={provider.error} onRetry={() => void provider.refetch()} />
       </div>
     );
@@ -37,58 +38,73 @@ export function ProviderDetail({ id }: { id: string }) {
 
   const data = provider.data;
   return (
-    <article aria-labelledby="provider-title" className="space-y-8">
+    <article aria-labelledby="provider-title">
       <ProviderHeader provider={data} />
-      {data.bio && (
-        <section aria-labelledby="tentang-title" className="space-y-2">
-          <h2 id="tentang-title" className="text-lg font-semibold text-foreground">
-            Tentang
-          </h2>
-          <p className="whitespace-pre-line text-foreground">{data.bio}</p>
-        </section>
-      )}
-      {/* id dari URL, sama dengan key prefetch di server. */}
-      <ProviderServices providerId={id} />
-      <ProviderReviews providerId={id} />
+      <div className={PROFILE_BODY}>
+        {data.bio && (
+          <section aria-labelledby="tentang-title" className="grid gap-x-12 gap-y-2 md:grid-cols-[1fr_3fr]">
+            <h2 id="tentang-title" className={SECTION_TITLE}>
+              Tentang
+            </h2>
+            <p className="min-w-0 whitespace-pre-line wrap-anywhere md:text-xl">{data.bio}</p>
+          </section>
+        )}
+        {/* id dari URL, sama dengan key prefetch di server. */}
+        <ProviderServices providerId={id} />
+        <ProviderReviews providerId={id} />
+      </div>
     </article>
   );
 }
 
 function ProviderHeader({ provider }: { provider: PublicProvider }) {
+  const { displayName, city, categories, ratingAvg, ratingCount } = provider;
+  const mainSlug = categories[0]?.slug;
+  const tone = categoryTone(mainSlug);
+
   return (
-    <header className="space-y-3">
-      <h1 id="provider-title" className={headingClass}>
-        {provider.displayName}
-      </h1>
-      <p className="text-muted-foreground">{provider.city}</p>
-      <p className="text-sm text-muted-foreground">
-        {provider.ratingCount > 0 ? (
-          <>
-            <span aria-hidden="true" className="text-primary">
-              ★{" "}
-            </span>
-            <span className="font-semibold text-foreground">{formatRating(provider.ratingAvg)}</span>
-            <span className="sr-only"> dari 5</span> · {provider.ratingCount} ulasan
-          </>
-        ) : (
-          "Belum ada ulasan"
+    // Warna cadangan sama dengan latar langit, jadi papannya dibuat putih.
+    <ProviderFront tone={tone === FALLBACK_TONE ? "bg-background text-foreground" : tone}>
+      <span aria-hidden="true" className="shrink-0 text-8xl leading-[0.78] font-extrabold tracking-tighter md:text-[10.5rem]">
+        {initials(displayName) || <CategoryIcon slug={mainSlug ?? ""} className="size-18 md:size-32" />}
+      </span>
+      <div className="min-w-0 flex-1 space-y-2">
+        <h1 id="provider-title" className="text-4xl leading-none font-extrabold tracking-tighter wrap-anywhere md:text-6xl">
+          {displayName}
+        </h1>
+        <p className="font-semibold wrap-anywhere md:text-lg">
+          {city.trim() && (
+            <>
+              <span>{city}</span> ·{" "}
+            </>
+          )}
+          {ratingCount > 0 ? (
+            <>
+              <span aria-hidden="true">★ </span>
+              <span>{formatRating(ratingAvg)}</span>
+              <span className="sr-only"> dari 5,</span> dari {ratingCount} ulasan
+            </>
+          ) : (
+            <span>Belum ada ulasan</span>
+          )}
+        </p>
+        {categories.length > 0 && (
+          <ul aria-label="Kategori" className="flex flex-wrap gap-2 pt-1">
+            {categories.map((category) => (
+              <li key={category.id} className="min-w-0">
+                {/* Jarak putih di cincin fokus: merah saja tidak terlihat di papan merah. */}
+                <Link
+                  href={`/cari?category=${encodeURIComponent(category.slug)}`}
+                  className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4.5 py-1 text-sm font-bold text-secondary-foreground underline-offset-4 ring-offset-background hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  {category.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
-      </p>
-      {provider.categories.length > 0 && (
-        <ul aria-label="Kategori" className="flex flex-wrap gap-1.5">
-          {provider.categories.map((category) => (
-            <li key={category.id}>
-              <Link
-                href={`/cari?category=${encodeURIComponent(category.slug)}`}
-                className="inline-flex rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground hover:bg-secondary/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {category.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </header>
+      </div>
+    </ProviderFront>
   );
 }
 
@@ -102,7 +118,7 @@ function ProviderServices({ providerId }: { providerId: string }) {
     content = <EmptyState title="Belum ada layanan" description="Provider ini belum punya layanan aktif." />;
   else
     content = (
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul>
         {services.data.map((service) => (
           <ServiceItem key={service.id} service={service} />
         ))}
@@ -110,36 +126,39 @@ function ProviderServices({ providerId }: { providerId: string }) {
     );
 
   return (
-    <section aria-labelledby="layanan-title" className="space-y-4">
-      <h2 id="layanan-title" className="text-lg font-semibold text-foreground">
-        Layanan
+    <section
+      aria-labelledby="layanan-title"
+      className="space-y-4.5 rounded-3xl bg-inverse px-5 py-6 text-inverse-foreground md:rounded-4xl md:px-12 md:py-11"
+    >
+      <h2 id="layanan-title" className={SECTION_TITLE}>
+        Layanan dan harga
       </h2>
       {content}
     </section>
   );
 }
 
-// Belum ada tombol pesan: form order menyusul di JK-28. Judul menaut ke detail layanan.
+/** Baris papan harga. Tautan di judul melebar ke seluruh baris; pemesanan ada di halaman detail layanan. */
 function ServiceItem({ service }: { service: CatalogService }) {
   return (
-    <Card as="li" className="flex flex-col">
-      <CardHeader>
-        <CardTitle>
+    <li className="group relative flex flex-col gap-x-8 gap-y-1 border-t-2 border-dashed border-muted-foreground py-4.5 last:pb-0 md:flex-row md:items-baseline md:justify-between md:py-6">
+      <div className="min-w-0 space-y-1 wrap-anywhere">
+        <h3 className="text-xl leading-tight font-extrabold tracking-tight md:text-2xl">
           <Link
             href={`/layanan/${encodeURIComponent(service.id)}`}
-            className="hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-sm group-hover:text-sun after:absolute after:inset-0 focus-visible:outline-sun"
           >
             {service.title}
           </Link>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex-1 space-y-2">
-        <p className="text-sm text-muted-foreground">{service.description}</p>
-        <p className="font-semibold text-foreground">
-          {formatRupiah(service.price)}
-          {service.priceType === "HOURLY" && <span className="text-sm font-normal text-muted-foreground"> / jam</span>}
-        </p>
-      </CardContent>
-    </Card>
+        </h3>
+        <p className="text-sm text-inverse-muted">{service.description}</p>
+      </div>
+      <p className="shrink-0 text-2xl leading-tight font-extrabold tracking-tight text-sun md:text-4xl">
+        {formatRupiah(service.price)}
+        {service.priceType === "HOURLY" && (
+          <span className="ml-1 text-sm font-bold tracking-normal text-inverse-muted"> per jam</span>
+        )}
+      </p>
+    </li>
   );
 }
