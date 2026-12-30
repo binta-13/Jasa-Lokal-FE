@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { ApiError, apiRequest } from "./client";
+import { providerCategorySchema, type ProviderCategory } from "./provider-directory";
 import { queryKeys } from "./query-keys";
 
 const decimal = z.union([z.string(), z.number()]).transform(Number).pipe(z.number().finite());
@@ -38,7 +39,10 @@ export const providerProfileSchema = z.object({
 });
 export type ProviderProfile = z.infer<typeof providerProfileSchema>;
 
-const myProviderSchema = providerProfileSchema.extend({ availability: z.array(availabilitySlotSchema) });
+const myProviderSchema = providerProfileSchema.extend({
+  availability: z.array(availabilitySlotSchema),
+  categories: z.array(providerCategorySchema).default([]),
+});
 export type MyProvider = z.infer<typeof myProviderSchema>;
 
 const envelope = <T extends z.ZodType>(data: T) => z.object({ data, error: z.null(), meta: z.object({}) });
@@ -90,6 +94,31 @@ export async function replaceAvailability(slots: AvailabilityInput[]): Promise<A
   return response.data;
 }
 
+/** Batas BE. */
+export const MAX_PROVIDER_CATEGORIES = 10;
+
+export const providerCategoriesInputSchema = z.object({
+  categoryIds: z
+    .array(z.guid("Kategori tidak valid."))
+    .max(MAX_PROVIDER_CATEGORIES, `Maksimal ${MAX_PROVIDER_CATEGORIES} kategori.`)
+    // BE membandingkan id tanpa membedakan huruf besar-kecil.
+    .refine((ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length, "Kategori tidak boleh ganda."),
+});
+export type ProviderCategoriesInput = z.infer<typeof providerCategoriesInputSchema>;
+
+/** Mengganti seluruh kategori provider. Input tidak valid ditolak tanpa memanggil BE. */
+export async function replaceProviderCategories(input: ProviderCategoriesInput): Promise<ProviderCategory[]> {
+  const parsed = providerCategoriesInputSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new ApiError("VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Kategori tidak valid.", null);
+  }
+  const response = await apiRequest("/api/v1/provider/me/categories", envelope(z.array(providerCategorySchema)), {
+    method: "PUT",
+    body: parsed.data,
+  });
+  return response.data;
+}
+
 function useProviderMutation<TInput, TResult>(mutationFn: (input: TInput) => Promise<TResult>) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -101,3 +130,16 @@ function useProviderMutation<TInput, TResult>(mutationFn: (input: TInput) => Pro
 export const useApplyProvider = () => useProviderMutation(applyProvider);
 export const useUpdateMyProvider = () => useProviderMutation(updateMyProvider);
 export const useReplaceAvailability = () => useProviderMutation(replaceAvailability);
+
+export function useReplaceProviderCategories() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: replaceProviderCategories,
+    onSuccess: (categories) => {
+      // Dipasang dulu agar pilihan tetap benar walau muat ulang profil gagal.
+      queryClient.setQueryData<MyProvider | null>(queryKeys.provider.me, (current) => current && { ...current, categories });
+      // Kategori juga tampil di direktori: daftar, detail, dan jumlah per kategori.
+      return queryClient.invalidateQueries({ queryKey: queryKeys.provider.all });
+    },
+  });
+}

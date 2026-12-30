@@ -71,6 +71,7 @@
 
   /* Status */
   --success: #15803d;
+  --success-hover: #166534; /* lebih gelap: success/90 di bawah 4.5:1 dengan teks putih */
   --success-foreground: #ffffff;
   --warning: #d97706; /* #f59e0b hanya 2.15:1 terhadap putih (garis kiri toast) */
   --warning-foreground: #0a0a0a;
@@ -138,6 +139,7 @@
   --color-night-muted: var(--night-muted);
 
   --color-success: var(--success);
+  --color-success-hover: var(--success-hover);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);

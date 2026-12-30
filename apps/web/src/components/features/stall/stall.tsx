@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import { cn } from "@/lib/utils/cn";
 
 // Kerangka warung, dipakai kartu provider dan skeleton-nya agar ukurannya selalu sama.
@@ -19,6 +21,20 @@ export function Awning({ className }: { className?: string }) {
     >
       <path d={RED} className="fill-primary" />
       <path d={WHITE} className="fill-background" />
+    </svg>
+  );
+}
+
+/** Atap selebar papan. Garisnya berulang dari tengah, jadi lebarnya tetap dan potongan kiri-kanan sama. */
+export function WideAwning({ className }: { className?: string }) {
+  const id = useId();
+  return (
+    <svg aria-hidden="true" className={cn("block h-15 w-full drop-shadow-md", className)}>
+      <pattern id={id} x="50%" width="80" height="60" patternUnits="userSpaceOnUse" patternTransform="translate(-20)">
+        <path d="M0 0h40v40a20 20 0 0 1-40 0Z" className="fill-primary" />
+        <path d="M40 0h40v40a20 20 0 0 1-40 0Z" className="fill-background" />
+      </pattern>
+      <rect width="100%" height="60" fill={`url(#${id})`} />
     </svg>
   );
 }

@@ -62,7 +62,7 @@ function Content({ as, id }: { as: OrderRole; id: string }) {
         <ErrorState title="Gagal memuat data terbaru" error={order.error} onRetry={() => void order.refetch()} />
       )}
       <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
-        <OrderSummary order={order.data} />
+        <OrderSummary order={order.data} as={as} />
         <OrderTimeline status={order.data.status} createdAt={order.data.createdAt} />
       </div>
       {/* BE hanya melayani ulasan pesanan untuk customer pemiliknya. */}
@@ -81,7 +81,7 @@ function OrderNotFound() {
   );
 }
 
-function OrderSummary({ order }: { order: Order }) {
+function OrderSummary({ order, as }: { order: Order; as: OrderRole }) {
   const rows: [string, string][] = [
     ["Nomor pesanan", order.orderId],
     ["Jadwal", formatDateTime(order.scheduledAt)],
@@ -97,7 +97,7 @@ function OrderSummary({ order }: { order: Order }) {
         <CardTitle as="h2" id="pesanan-title" className="max-w-full break-words">
           {order.serviceTitle}
         </CardTitle>
-        <OrderStatusBadge status={order.status} />
+        <OrderStatusBadge status={order.status} as={as} />
       </CardHeader>
       <CardContent>
         <dl className="space-y-3 text-sm">

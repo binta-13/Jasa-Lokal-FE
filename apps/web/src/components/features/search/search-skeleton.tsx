@@ -1,7 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils/cn";
 
-import { Awning, STALL_BODY, STALL_PANEL } from "./stall";
+import { Awning, STALL_BODY, STALL_PANEL } from "@/components/features/stall/stall";
 
 // Jarak antarkolom menyisakan ruang untuk atap yang lebih lebar dari kartunya.
 export const RESULTS_GRID = "grid grid-cols-1 gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-3";

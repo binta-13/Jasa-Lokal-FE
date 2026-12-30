@@ -1,36 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, type RefObject } from "react";
+import { useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { CardsSkeleton } from "@/components/features/dashboard/query-state";
+import { PageHeading } from "@/components/layout/page-heading";
 import { Button, buttonClassName } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Modal } from "@/components/ui/modal";
-import type { SelectOption } from "@/components/ui/select";
+import { PriceTag } from "@/components/ui/price-tag";
 import { useNotify } from "@/components/ui/use-notify";
 import { useCategories, useDeleteService, useProviderServices, type CatalogService } from "@/lib/api/catalog";
 import { errorMessage } from "@/lib/api/error-message";
 import { useMyProvider } from "@/lib/api/provider";
-import type { Category } from "@/lib/api/search-types";
-import { formatRupiah } from "@/lib/utils/format";
 
+import { toCategoryOptions } from "./category-options";
 import { ServiceFormModal } from "./service-form-modal";
 
 type Dialog = { type: "create" } | { type: "edit"; service: CatalogService } | { type: "delete"; service: CatalogService };
 
-/** "Induk › Anak" agar sub-kategori dengan nama mirip bisa dibedakan. */
-function toCategoryOptions(categories: Category[]): SelectOption[] {
-  const byId = new Map(categories.map((category) => [category.id, category]));
-  return categories
-    .map((category) => {
-      const parent = category.parentId ? byId.get(category.parentId) : undefined;
-      return { value: category.id, label: parent ? `${parent.name} › ${category.name}` : category.name };
-    })
-    .sort((a, b) => a.label.localeCompare(b.label, "id"));
-}
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4 md:gap-5";
 
 export function MyServices() {
   const provider = useMyProvider();
@@ -56,13 +45,17 @@ export function MyServices() {
   const categoryName = (id: string) => categoryOptions.find((option) => option.value === id)?.label ?? "-";
 
   const header = (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-foreground">Layanan Saya</h1>
-        <p className="text-sm text-muted-foreground">Layanan yang Anda tawarkan ke customer.</p>
-      </div>
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <PageHeading title="Layanan Saya" description="Layanan yang Anda tawarkan ke customer." />
       {providerId && (
-        <Button ref={addButtonRef} onClick={() => openDialog({ type: "create" })} disabled={!categories.isSuccess}>
+        <Button
+          ref={addButtonRef}
+          size="lg"
+          shape="pill"
+          className="w-full sm:w-auto"
+          onClick={() => openDialog({ type: "create" })}
+          disabled={!categories.isSuccess}
+        >
           Tambah layanan
         </Button>
       )}
@@ -71,16 +64,16 @@ export function MyServices() {
 
   let content;
   if (provider.isPending || (providerId && (services.isPending || categories.isPending))) {
-    content = <CardsSkeleton count={4} />;
+    content = <CardsSkeleton count={4} gridClassName={GRID} />;
   } else if (provider.isError) {
     content = <ErrorState error={provider.error} onRetry={() => void provider.refetch()} />;
   } else if (!providerId) {
     content = (
-      <EmptyState
+      <EmptyPanel
         title="Anda belum terdaftar sebagai provider"
         description="Daftar jadi provider dulu untuk mulai menawarkan layanan."
         action={
-          <Link href="/dashboard/profil" className={buttonClassName({ size: "sm" })}>
+          <Link href="/dashboard/profil" className={buttonClassName({ size: "lg", shape: "pill" })}>
             Jadi provider
           </Link>
         }
@@ -95,11 +88,11 @@ export function MyServices() {
     );
   } else if (services.data?.length === 0) {
     content = (
-      <EmptyState
+      <EmptyPanel
         title="Belum ada layanan"
         description="Tambahkan layanan pertama Anda agar customer bisa menemukannya di pencarian."
         action={
-          <Button size="sm" onClick={() => openDialog({ type: "create" })}>
+          <Button size="lg" shape="pill" onClick={() => openDialog({ type: "create" })}>
             Tambah layanan
           </Button>
         }
@@ -107,29 +100,34 @@ export function MyServices() {
     );
   } else {
     content = (
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className={GRID}>
         {services.data?.map((service) => (
-          <Card as="li" key={service.id} className="flex flex-col">
-            <CardHeader>
-              <CardTitle as="h2">{service.title}</CardTitle>
-              <CardDescription>{categoryName(service.categoryId)}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex-1 space-y-2">
-              <p className="line-clamp-3 text-sm text-muted-foreground">{service.description}</p>
-              <p className="font-semibold text-foreground">
-                {formatRupiah(service.price)}
-                {service.priceType === "HOURLY" && <span className="text-sm font-normal text-muted-foreground"> / jam</span>}
-              </p>
-            </CardContent>
-            <CardFooter className="gap-2">
-              <Button size="sm" variant="outline" onClick={() => openDialog({ type: "edit", service })}>
+          <li key={service.id} className="flex min-w-0 flex-col gap-3.5 rounded-3xl border-2 bg-background p-4 md:p-5.5">
+            <PriceTag price={service.price} priceType={service.priceType} />
+            <h2 className="text-xl leading-tight font-extrabold tracking-tight break-words">{service.title}</h2>
+            <p className="line-clamp-3 text-sm break-words text-muted-foreground">{service.description}</p>
+            <p className="text-sm font-bold break-words">{categoryName(service.categoryId)}</p>
+            <div className="mt-auto flex gap-2.5">
+              <Button
+                size="lg"
+                shape="pill"
+                variant="outline"
+                className="flex-1"
+                onClick={() => openDialog({ type: "edit", service })}
+              >
                 Edit
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => openDialog({ type: "delete", service })}>
-                Hapus
+              <Button
+                size="lg"
+                shape="pill"
+                variant="outline"
+                className="flex-1"
+                onClick={() => openDialog({ type: "delete", service })}
+              >
+                <span className="text-destructive">Hapus</span>
               </Button>
-            </CardFooter>
-          </Card>
+            </div>
+          </li>
         ))}
       </ul>
     );
@@ -159,6 +157,16 @@ export function MyServices() {
         onDeleted={focusAddButtonOnClose}
         returnFocusRef={returnFocusRef}
       />
+    </div>
+  );
+}
+
+function EmptyPanel({ title, description, action }: { title: string; description: string; action: ReactNode }) {
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-3xl bg-sky p-6 text-sky-foreground md:p-10">
+      <p className="text-xl font-extrabold tracking-tight">{title}</p>
+      <p className="text-muted-foreground">{description}</p>
+      <div className="pt-3">{action}</div>
     </div>
   );
 }

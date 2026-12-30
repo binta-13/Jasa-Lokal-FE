@@ -104,10 +104,10 @@ describe("getDashboardNavGroups", () => {
   it("menyesuaikan grup Provider dengan profil provider", () => {
     expect(getDashboardNavGroups(undefined).map((group) => group.label)).toEqual(["Customer"]);
     expect(getDashboardNavGroups(false)[1]?.items.map((item) => item.label)).toEqual(["Jadi Provider"]);
-    expect(getDashboardNavGroups(true)[1]?.items.map((item) => item.label)).toEqual([
-      "Layanan Saya",
-      "Pesanan Masuk",
-      "Profil Provider",
+    const provider = getDashboardNavGroups(true).map((group) => [group.label, group.items.map((item) => item.label)]);
+    expect(provider).toEqual([
+      ["Provider", ["Ringkasan", "Pesanan Masuk", "Layanan Saya", "Profil Provider"]],
+      ["Customer", ["Pesanan Saya"]],
     ]);
   });
 });

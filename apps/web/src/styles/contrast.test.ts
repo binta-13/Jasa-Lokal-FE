@@ -59,6 +59,7 @@ const pairs: [string, string, number][] = [
   ["destructive", "background", 4.5], // juga garis kiri toast error
   ["destructive", "surface", 4.5],
   ["destructive-foreground", "destructive", 4.5],
+  ["destructive", "accent", 4.5], // hover tombol Hapus di Layanan Saya
   ["warning-foreground", "warning", 4.5],
   ["inverse-foreground", "inverse", 4.5],
   ["inverse-muted", "inverse", 4.5],
@@ -69,6 +70,8 @@ const pairs: [string, string, number][] = [
   ["ring", "inverse", 3],
   ["primary", "inverse", 3], // garis bawah hover link CTA
   ["success-foreground", "success", 4.5], // teks badge status pesanan, juga ikon di ilustrasi
+  ["success-foreground", "success-hover", 4.5], // hover tombol Selesaikan
+  ["muted-foreground", "border", 4.5], // badge status netral
   ["success", "background", 3], // garis kiri toast
   ["warning", "background", 3],
   // Warna fasad dan malam (JK-51).
@@ -76,6 +79,7 @@ const pairs: [string, string, number][] = [
   ["teal-foreground", "teal", 4.5],
   ["salmon-foreground", "salmon", 4.5],
   ["navy-foreground", "navy", 4.5],
+  ["navy", "surface", 4.5], // status di jadwal dasbor
   ["leaf-foreground", "leaf", 4.5],
   ["sky-foreground", "sky", 4.5],
   ["muted-foreground", "sky", 4.5],
@@ -86,6 +90,7 @@ const pairs: [string, string, number][] = [
   ["night-foreground", "night-deep", 4.5],
   ["night-muted", "night-deep", 4.5],
   ["ring", "sky", 3],
+  ["ring", "sun", 3], // tombol di papan warung dasbor
   ["ring", "night", 3],
   ["ring", "night-deep", 3],
 ];
