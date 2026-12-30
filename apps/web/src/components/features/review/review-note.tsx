@@ -1,7 +1,7 @@
 import type { Review } from "@/lib/api/review";
 import { formatDate } from "@/lib/utils/format";
 
-import { ratingLabel } from "./star-rating";
+import { ratingLabel } from "./rating";
 
 /** Isi satu ulasan dengan rating dalam gelembung. Komentar dirender sebagai teks biasa, bukan HTML. */
 export function ReviewNote({ review }: { review: Review }) {

@@ -77,6 +77,8 @@ const pairs: [string, string, number][] = [
   ["warning", "background", 3],
   // Warna fasad dan malam (JK-51).
   ["sun-foreground", "sun", 4.5],
+  ["muted-foreground", "sun", 4.5], // jumlah karakter di form ulasan
+  ["accent-foreground", "sun", 4.5], // error di form ulasan
   ["teal-foreground", "teal", 4.5],
   ["salmon-foreground", "salmon", 4.5],
   ["navy-foreground", "navy", 4.5],
