@@ -25,8 +25,6 @@ const commonClasses =
 
 export const getFieldClasses = (shape: FieldShape = "rounded") => `${commonClasses} ${fieldShapeClasses[shape]}`;
 
-export const fieldBaseClasses = getFieldClasses();
-
 /** Id elemen pesan, dan aria-describedby yang menunjuk pesan yang sedang tampil. */
 export function getFieldDescription(
   fieldId: string,

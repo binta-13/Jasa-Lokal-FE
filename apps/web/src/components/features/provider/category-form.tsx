@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useController, useForm } from "react-hook-form";
 
 import { toCategoryOptions } from "@/components/features/catalog/category-options";
@@ -22,8 +22,14 @@ import type { ProviderCategory } from "@/lib/api/provider-directory";
 import type { Category } from "@/lib/api/search-types";
 import { cn } from "@/lib/utils/cn";
 
+type CategoryFormProps = {
+  saved: ProviderCategory[];
+  /** Id yang sedang dipilih, untuk pratinjau; fungsinya harus stabil antar-render. */
+  onDraftChange: (categoryIds: string[]) => void;
+};
+
 /** Kategori jasa provider. Disimpan sekaligus: BE mengganti seluruh kategori lama. */
-export function CategoryForm({ saved }: { saved: ProviderCategory[] }) {
+export function CategoryForm({ saved, onDraftChange }: CategoryFormProps) {
   const categories = useCategories();
 
   if (categories.isPending) {
@@ -44,12 +50,19 @@ export function CategoryForm({ saved }: { saved: ProviderCategory[] }) {
       />
     );
   }
-  return <Fields saved={saved} catalog={categories.data} onStaleCatalog={() => void categories.refetch()} />;
+  return (
+    <Fields
+      saved={saved}
+      catalog={categories.data}
+      onDraftChange={onDraftChange}
+      onStaleCatalog={() => void categories.refetch()}
+    />
+  );
 }
 
-type FieldsProps = { saved: ProviderCategory[]; catalog: Category[]; onStaleCatalog: () => void };
+type FieldsProps = CategoryFormProps & { catalog: Category[]; onStaleCatalog: () => void };
 
-function Fields({ saved, catalog, onStaleCatalog }: FieldsProps) {
+function Fields({ saved, catalog, onDraftChange, onStaleCatalog }: FieldsProps) {
   const notify = useNotify();
   const replaceMutation = useReplaceProviderCategories();
   const hintId = useId();
@@ -63,6 +76,10 @@ function Fields({ saved, catalog, onStaleCatalog }: FieldsProps) {
     values: { categoryIds: saved.map(({ id }) => id).sort() },
   });
   const { field, fieldState } = useController({ control, name: "categoryIds" });
+
+  // String agar effect hanya jalan saat isinya berubah, bukan saat array-nya dibuat ulang.
+  const draftKey = field.value.join();
+  useEffect(() => onDraftChange(draftKey ? draftKey.split(",") : []), [draftKey, onDraftChange]);
 
   const options = toCategoryOptions(catalog);
   const inCatalog = new Set(options.map(({ value }) => value));
@@ -130,7 +147,14 @@ function Fields({ saved, catalog, onStaleCatalog }: FieldsProps) {
           {fieldState.error.message ?? "Kategori tidak valid."}
         </p>
       )}
-      <Button type="submit" loading={formState.isSubmitting} disabled={!formState.isDirty}>
+      <Button
+        type="submit"
+        size="lg"
+        shape="pill"
+        className="w-full sm:w-auto"
+        loading={formState.isSubmitting}
+        disabled={!formState.isDirty}
+      >
         Simpan kategori
       </Button>
     </form>
@@ -150,7 +174,7 @@ function CategoryChip({ ref, label, checked, disabled, onChange }: CategoryChipP
   return (
     <label
       className={cn(
-        "relative inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border-2 px-4 py-2 text-sm font-bold wrap-anywhere",
+        "relative inline-flex min-h-12 max-w-full items-center gap-1.5 rounded-full border-2 px-4 py-2 text-sm font-bold wrap-anywhere",
         "outline-offset-2 outline-ring has-focus-visible:outline-2",
         checked && "cursor-pointer border-secondary bg-secondary text-secondary-foreground",
         !checked && !disabled && "cursor-pointer border-input bg-background hover:bg-accent",
