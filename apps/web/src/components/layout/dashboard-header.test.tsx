@@ -52,6 +52,8 @@ describe("DashboardHeader", () => {
       ["Jadi Provider", "/dashboard/profil"],
     ]);
     expect(drawerItems()).toEqual(["Ringkasan", "Pesanan Saya", "Jadi Provider"]);
+    // Penanda untuk --toast-top di globals.css: toast tampil di bawah tab.
+    expect(screen.getByRole("banner")).toHaveAttribute("data-dashboard-header");
   });
 
   it("provider: empat tab berlabel pendek, dan Pesanan Saya ada di drawer", async () => {

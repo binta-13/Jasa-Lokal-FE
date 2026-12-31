@@ -89,7 +89,15 @@
   --elevation-lg: 0 10px 15px -3px rgb(var(--shadow-color) / 0.1),
     0 4px 6px -4px rgb(var(--shadow-color) / 0.08);
 
+  /* Jarak toast dari atas layar di HP: setinggi header halaman publik dan Masuk/Daftar. */
+  --toast-top: 4.5rem;
+
   color-scheme: light;
+}
+
+/* Header dasbor memuat tab: 4rem + 4rem + garis 1px. */
+:root:has([data-dashboard-header]) {
+  --toast-top: 8.0625rem;
 }
 
 @theme inline {
