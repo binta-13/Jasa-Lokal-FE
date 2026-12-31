@@ -1,37 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { CardsSkeleton } from "@/components/features/dashboard/query-state";
 import { PageHeading } from "@/components/layout/page-heading";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Modal } from "@/components/ui/modal";
-import { PriceTag } from "@/components/ui/price-tag";
 import { useNotify } from "@/components/ui/use-notify";
-import { useCategories, useDeleteService, useProviderServices, type CatalogService } from "@/lib/api/catalog";
+import { useCategories, useMyServices, type CatalogService } from "@/lib/api/catalog";
 import { errorMessage } from "@/lib/api/error-message";
-import { useMyProvider } from "@/lib/api/provider";
+import { useMyProvider, type VerificationStatus } from "@/lib/api/provider";
 
 import { toCategoryOptions } from "./category-options";
+import { ServiceCard } from "./service-card";
 import { ServiceFormModal } from "./service-form-modal";
+import { useActiveToggle } from "./use-active-toggle";
 
-type Dialog = { type: "create" } | { type: "edit"; service: CatalogService } | { type: "delete"; service: CatalogService };
+type Dialog = { type: "create" } | { type: "edit"; service: CatalogService } | { type: "deactivate"; service: CatalogService };
 
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4 md:gap-5";
+
+/** BE menolak layanan baru sebelum provider VERIFIED. Mengubah layanan lama tetap boleh. */
+const ADD_BLOCKED: Record<VerificationStatus, string | null> = {
+  PENDING: "Profil Anda sedang ditinjau admin. Layanan baru bisa ditambah setelah profil terverifikasi.",
+  REJECTED: "Pendaftaran provider Anda ditolak admin, jadi layanan baru tidak bisa ditambah.",
+  VERIFIED: null,
+};
 
 export function MyServices() {
   const provider = useMyProvider();
   const providerId = provider.data?.id;
-  const services = useProviderServices(providerId);
+  const services = useMyServices({ enabled: Boolean(providerId) });
   const categories = useCategories();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
-  // Diisi hanya saat tambah/hapus berhasil: tombol pemicunya (di empty state atau kartu yang
-  // dihapus) akan hilang, jadi fokus dipindah ke "Tambah layanan". Saat batal tetap null,
-  // sehingga fokus kembali ke pemicu.
+  // Diisi hanya bila tombol pemicunya akan hilang: ke "Tambah layanan" setelah menambah dari empty
+  // state, atau ke judul kartu yang pindah bagian. Saat batal tetap null, sehingga fokus kembali ke pemicu.
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const movingIdRef = useRef<string | null>(null);
+  const blockedId = useId();
+  // Hanya dari status yang berhasil dimuat: data lama setelah gagal memuat belum tentu benar.
+  const blocked = provider.isSuccess && provider.data ? ADD_BLOCKED[provider.data.verificationStatus] : null;
 
   const openDialog = (next: Dialog) => {
     returnFocusRef.current = null;
@@ -39,6 +50,16 @@ export function MyServices() {
   };
   const focusAddButtonOnClose = () => {
     returnFocusRef.current = addButtonRef.current;
+  };
+  const closeForm = () => {
+    // Status berubah selagi form terbuka: tombol pemicu di empty state sudah hilang.
+    if (dialog?.type === "create" && blocked) focusAddButtonOnClose();
+    setDialog(null);
+  };
+  const focusMovedCard = (title: HTMLElement) => {
+    // Modal konfirmasi masih terbuka: Modal yang memindahkan fokus saat ditutup.
+    if (dialog) returnFocusRef.current = title;
+    else title.focus();
   };
 
   const categoryOptions = useMemo(() => toCategoryOptions(categories.data ?? []), [categories.data]);
@@ -52,12 +73,22 @@ export function MyServices() {
           ref={addButtonRef}
           size="lg"
           shape="pill"
-          className="w-full sm:w-auto"
-          onClick={() => openDialog({ type: "create" })}
-          disabled={!categories.isSuccess}
+          // aria-disabled, bukan disabled: tetap bisa difokus agar alasannya terbaca screen reader.
+          aria-disabled={blocked ? true : undefined}
+          aria-describedby={blocked ? blockedId : undefined}
+          className="w-full aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:w-auto"
+          onClick={() => {
+            if (!blocked) openDialog({ type: "create" });
+          }}
+          disabled={!provider.isSuccess || !categories.isSuccess}
         >
           Tambah layanan
         </Button>
+      )}
+      {blocked && (
+        <p id={blockedId} className="w-full rounded-2xl bg-sky px-5 py-4 font-medium text-sky-foreground">
+          {blocked}
+        </p>
       )}
     </div>
   );
@@ -79,57 +110,53 @@ export function MyServices() {
         }
       />
     );
-  } else if (services.isError || categories.isError) {
+  } else if (services.isError || categories.isError || !services.data) {
     content = (
       <ErrorState
         error={services.error ?? categories.error}
         onRetry={() => void Promise.all([services.refetch(), categories.refetch()])}
       />
     );
-  } else if (services.data?.length === 0) {
+  } else if (services.data.length === 0) {
     content = (
       <EmptyPanel
         title="Belum ada layanan"
-        description="Tambahkan layanan pertama Anda agar customer bisa menemukannya di pencarian."
+        description={
+          blocked
+            ? "Layanan yang Anda tambahkan akan tampil di sini."
+            : "Tambahkan layanan pertama Anda agar customer bisa menemukannya di pencarian."
+        }
         action={
-          <Button size="lg" shape="pill" onClick={() => openDialog({ type: "create" })}>
-            Tambah layanan
-          </Button>
+          !blocked && (
+            <Button size="lg" shape="pill" onClick={() => openDialog({ type: "create" })}>
+              Tambah layanan
+            </Button>
+          )
         }
       />
     );
   } else {
+    const active = services.data.filter((service) => service.isActive);
+    const inactive = services.data.filter((service) => !service.isActive);
+    const listProps = { categoryName, movingIdRef, onMoved: focusMovedCard, onOpen: openDialog };
     content = (
-      <ul className={GRID}>
-        {services.data?.map((service) => (
-          <li key={service.id} className="flex min-w-0 flex-col gap-3.5 rounded-3xl border-2 bg-background p-4 md:p-5.5">
-            <PriceTag price={service.price} priceType={service.priceType} />
-            <h2 className="text-xl leading-tight font-extrabold tracking-tight break-words">{service.title}</h2>
-            <p className="line-clamp-3 text-sm break-words text-muted-foreground">{service.description}</p>
-            <p className="text-sm font-bold break-words">{categoryName(service.categoryId)}</p>
-            <div className="mt-auto flex gap-2.5">
-              <Button
-                size="lg"
-                shape="pill"
-                variant="outline"
-                className="flex-1"
-                onClick={() => openDialog({ type: "edit", service })}
-              >
-                Edit
-              </Button>
-              <Button
-                size="lg"
-                shape="pill"
-                variant="outline"
-                className="flex-1"
-                onClick={() => openDialog({ type: "delete", service })}
-              >
-                <span className="text-destructive">Hapus</span>
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <div className="space-y-10">
+        <Section title={`Aktif (${active.length})`}>
+          {active.length > 0 ? (
+            <ServiceList services={active} {...listProps} />
+          ) : (
+            <EmptyPanel
+              title="Semua layanan Anda nonaktif"
+              description="Customer tidak bisa menemukan atau memesannya. Aktifkan lagi dari bagian Nonaktif di bawah."
+            />
+          )}
+        </Section>
+        {inactive.length > 0 && (
+          <Section title={`Nonaktif (${inactive.length})`}>
+            <ServiceList services={inactive} {...listProps} />
+          </Section>
+        )}
+      </div>
     );
   }
 
@@ -142,7 +169,7 @@ export function MyServices() {
           // key: form direset bersih setiap kali modal dibuka untuk layanan berbeda.
           key={dialog?.type === "edit" ? dialog.service.id : "create"}
           open={dialog?.type === "create" || dialog?.type === "edit"}
-          onClose={() => setDialog(null)}
+          onClose={closeForm}
           providerId={providerId}
           categoryOptions={categoryOptions}
           service={dialog?.type === "edit" ? dialog.service : undefined}
@@ -151,77 +178,124 @@ export function MyServices() {
           onSaved={dialog?.type === "create" ? focusAddButtonOnClose : undefined}
         />
       )}
-      <DeleteServiceModal
-        service={dialog?.type === "delete" ? dialog.service : undefined}
+      <DeactivateServiceModal
+        service={dialog?.type === "deactivate" ? dialog.service : undefined}
         onClose={() => setDialog(null)}
-        onDeleted={focusAddButtonOnClose}
+        movingIdRef={movingIdRef}
         returnFocusRef={returnFocusRef}
       />
     </div>
   );
 }
 
-function EmptyPanel({ title, description, action }: { title: string; description: string; action: ReactNode }) {
+type ServiceListProps = {
+  services: CatalogService[];
+  categoryName: (id: string) => string;
+  movingIdRef: RefObject<string | null>;
+  onMoved: (title: HTMLElement) => void;
+  onOpen: (dialog: Dialog) => void;
+};
+
+function ServiceList({ services, categoryName, onOpen, ...moving }: ServiceListProps) {
+  return (
+    <ul className={GRID}>
+      {services.map((service) => (
+        <ServiceCard
+          key={service.id}
+          service={service}
+          categoryName={categoryName(service.categoryId)}
+          onEdit={() => onOpen({ type: "edit", service })}
+          onDeactivate={() => onOpen({ type: "deactivate", service })}
+          {...moving}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="space-y-4">
+      <h2 id={id} className="text-2xl leading-tight font-extrabold tracking-tight">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function EmptyPanel({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-start gap-2 rounded-3xl bg-sky p-6 text-sky-foreground md:p-10">
       <p className="text-xl font-extrabold tracking-tight">{title}</p>
       <p className="text-muted-foreground">{description}</p>
-      <div className="pt-3">{action}</div>
+      {action && <div className="pt-3">{action}</div>}
     </div>
   );
 }
 
-function DeleteServiceModal({
+function DeactivateServiceModal({
   service,
   onClose,
-  onDeleted,
+  movingIdRef,
   returnFocusRef,
 }: {
   service?: CatalogService;
   onClose: () => void;
-  /** Dipanggil setelah hapus berhasil, sebelum modal ditutup. */
-  onDeleted: () => void;
+  /** Lihat `movingIdRef` di ServiceCard. */
+  movingIdRef: RefObject<string | null>;
   returnFocusRef: RefObject<HTMLElement | null>;
 }) {
-  const deleteMutation = useDeleteService();
+  const { run, isPending, buttonRef } = useActiveToggle();
   const notify = useNotify();
-  const [deleteError, setDeleteError] = useState<string>();
+  const [submitError, setSubmitError] = useState<string>();
 
   const close = () => {
-    setDeleteError(undefined);
+    setSubmitError(undefined);
     onClose();
   };
 
-  const onConfirm = async () => {
+  const onConfirm = () => {
     if (!service) return;
-    setDeleteError(undefined);
-    try {
-      await deleteMutation.mutateAsync(service.id);
-      notify.success("Layanan dihapus");
-      onDeleted();
-      close();
-    } catch (error) {
-      // Inline, bukan toast: modal masih terbuka (lihat Modal `error`).
-      setDeleteError(`Gagal menghapus layanan. ${errorMessage(error)}`);
-    }
+    setSubmitError(undefined);
+    movingIdRef.current = service.id;
+    void run(
+      { id: service.id, isActive: false },
+      () => {
+        notify.success("Layanan dinonaktifkan");
+        close();
+      },
+      (error) => {
+        movingIdRef.current = null;
+        // Inline, bukan toast: modal masih terbuka (lihat Modal `error`).
+        setSubmitError(`Gagal menonaktifkan layanan. ${errorMessage(error)}`);
+      },
+    );
   };
 
   return (
     <Modal
       open={Boolean(service)}
       onClose={close}
-      error={deleteError}
+      // Ditutup di tengah proses, fokus tidak bisa mengikuti kartu yang pindah.
+      dismissible={!isPending}
+      error={submitError}
       returnFocusRef={returnFocusRef}
       size="sm"
-      title="Hapus layanan?"
-      description={service ? `"${service.title}" tidak akan tampil lagi di pencarian.` : undefined}
+      title="Nonaktifkan layanan?"
+      description={
+        service
+          ? `"${service.title}" tidak bisa ditemukan atau dipesan customer. Pesanan yang sudah ada tidak ikut dibatalkan, dan Anda bisa mengaktifkannya lagi kapan saja.`
+          : undefined
+      }
       footer={
         <>
-          <Button variant="outline" onClick={close} disabled={deleteMutation.isPending}>
+          <Button variant="outline" onClick={close} disabled={isPending}>
             Batal
           </Button>
-          <Button variant="destructive" loading={deleteMutation.isPending} onClick={onConfirm}>
-            Hapus
+          <Button ref={buttonRef} variant="destructive" loading={isPending} onClick={onConfirm}>
+            Nonaktifkan
           </Button>
         </>
       }

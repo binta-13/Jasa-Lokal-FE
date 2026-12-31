@@ -54,7 +54,7 @@ function describeService({ title, description }: CatalogService, provider: Publi
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  // Id bukan UUID ditolak tanpa memanggil BE (BE menjawab 500 untuk id seperti ini).
+  // Id bukan UUID ditolak tanpa memanggil BE (jawabannya pasti 400).
   if (!isServiceId(id)) notFound();
   const result = await getService(id);
   if (result.status === "not-found") notFound();
