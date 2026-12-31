@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -44,6 +45,25 @@ type ToastContextValue = {
 
 const MAX_VISIBLE = 3;
 const DEFAULT_DURATION = 5000;
+/** Ruang untuk potongan kartu sebelumnya (px), tanda bahwa tumpukan bisa digulir. */
+const STACK_PEEK = 32;
+
+/**
+ * Tampilkan toast baru walau tumpukannya penuh. Hanya tumpukan yang digulir: scrollIntoView bisa
+ * ikut menggulir halaman.
+ */
+function revealInStack(card: HTMLElement) {
+  const stack = card.closest("[data-toast-stack]");
+  if (!stack) return;
+  stack.scrollTop = card.offsetTop - STACK_PEEK;
+  // Tepi atas jatuh di sela kartu: mundur sedikit. Kartu baru tetap utuh karena padding bawah (pb-14)
+  // adalah STACK_PEEK ditambah bagian yang memudar.
+  const top = stack.scrollTop;
+  const cut = [...stack.querySelectorAll("li")].some(
+    (item) => item.offsetTop + 12 <= top && item.offsetTop + item.offsetHeight >= top + 16,
+  );
+  if (!cut) stack.scrollTop = top - STACK_PEEK;
+}
 
 const variantClasses: Record<ToastVariant, string> = {
   info: "border-l-foreground", // bukan merah: primary kini merah dan mudah terbaca sebagai error
@@ -97,7 +117,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {/* Kedua region selalu ter-render: screen reader hanya mengumumkan perubahan
           di region live yang sudah ada sebelumnya. */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col gap-2 p-4 sm:left-auto sm:w-96">
+      <div
+        data-toast-stack
+        className={cn(
+          "pointer-events-none fixed inset-x-0 flex flex-col gap-2 p-4",
+          // HP: di bawah header, dan di belakangnya (z-40) agar menu yang terbuka tidak tertutup.
+          "max-sm:top-[calc(var(--toast-top)+env(safe-area-inset-top))] max-sm:z-30 max-sm:pt-2 max-sm:pb-14",
+          // 9rem terbawah dibiarkan kosong untuk tautan di bawah form. Tepi bawah yang memudar hanya
+          // mengenai padding, kecuali masih ada kartu di bawahnya.
+          "max-sm:max-h-[calc(100dvh-var(--toast-top)-9rem)] max-sm:overflow-y-auto max-sm:mask-b-from-[calc(100%-1.5rem)]",
+          "sm:bottom-0 sm:left-auto sm:z-50 sm:w-96",
+        )}
+      >
         <ToastRegion
           role="alert"
           live="assertive"
@@ -154,6 +185,11 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
   const [focused, setFocused] = useState(false);
   const remainingRef = useRef(item.duration);
   const paused = hovered || focused;
+  const cardRef = useRef<HTMLLIElement>(null);
+
+  useLayoutEffect(() => {
+    if (cardRef.current) revealInStack(cardRef.current);
+  }, []);
 
   // Timer berjalan hanya saat tidak dijeda; sisa waktu disimpan saat dijeda.
   useEffect(() => {
@@ -169,6 +205,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
 
   return (
     <li
+      ref={cardRef}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
@@ -177,11 +214,11 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
       }}
       className={cn(
         "pointer-events-auto flex w-full items-start gap-3 rounded-lg border border-l-4 bg-background p-4 text-foreground shadow-lg",
-        "transition-[opacity,translate] duration-200 starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none",
+        "transition-[opacity,translate] duration-200 starting:-translate-y-2 starting:opacity-0 sm:starting:translate-y-2 motion-reduce:transition-none",
         variantClasses[item.variant],
       )}
     >
-      <div className="flex-1 space-y-1">
+      <div className="min-w-0 flex-1 space-y-1 wrap-anywhere">
         <p className="text-sm font-semibold">{item.title}</p>
         {item.description && <p className="text-sm text-muted-foreground">{item.description}</p>}
       </div>
