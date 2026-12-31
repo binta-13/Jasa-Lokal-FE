@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils/cn";
 
-import { steps } from "./home-content";
+import type { HomeStep } from "./home-content";
 import { SectionHeading } from "./section-heading";
 
 const badgeTones = [
@@ -10,14 +10,14 @@ const badgeTones = [
   "bg-sun text-sun-foreground",
 ];
 
-export function HowItWorks() {
+export function HowItWorks({ title, steps }: { title: string; steps: HomeStep[] }) {
   return (
     <section
       aria-labelledby="cara-kerja-title"
       id="cara-kerja"
       className="mx-auto max-w-6xl space-y-9 px-4 py-16 sm:px-6 md:space-y-14 md:py-24"
     >
-      <SectionHeading id="cara-kerja-title" title="Dari cari sampai beres, empat perhentian saja." />
+      <SectionHeading id="cara-kerja-title" title={title} />
       <ol className="lg:grid lg:grid-cols-4">
         {steps.map((step, index) => (
           <li key={step.title} className="relative flex gap-4 pb-9 last:pb-0 lg:flex-col lg:pb-0">

@@ -1,9 +1,9 @@
-import Link from "next/link";
+import type { ReactNode } from "react";
 
-import { buttonClassName } from "@/components/ui/button";
+type ClosingCtaProps = { title: string; description: string; /** Tombol ajakan. */ children: ReactNode };
 
 /** Penutup malam: ajakan untuk calon provider, menyambung ke footer yang lebih gelap. */
-export function ClosingCta() {
+export function ClosingCta({ title, description, children }: ClosingCtaProps) {
   return (
     <section aria-labelledby="cta-title" className="relative bg-night pt-26 text-night-foreground">
       <svg aria-hidden="true" viewBox="0 0 120 120" className="absolute top-8 right-6 w-16 md:top-5 md:w-24 lg:top-14 lg:right-[9%]">
@@ -11,14 +11,10 @@ export function ClosingCta() {
       </svg>
       <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 sm:px-6 md:items-center md:text-center">
         <h2 id="cta-title" className="text-5xl leading-none font-extrabold tracking-tight text-balance md:text-6xl">
-          Punya keahlian? Buka lapak di sini.
+          {title}
         </h2>
-        <p className="max-w-lg text-lg text-night-muted">
-          Pakai akun yang sama untuk memesan jasa dan menerima pesanan dari tetangga sekitar.
-        </p>
-        <Link href="/jadi-provider" className={buttonClassName({ variant: "highlight", size: "lg", shape: "pill" })}>
-          Gabung jadi provider
-        </Link>
+        <p className="max-w-lg text-lg text-night-muted">{description}</p>
+        {children}
       </div>
       <svg
         aria-hidden="true"
