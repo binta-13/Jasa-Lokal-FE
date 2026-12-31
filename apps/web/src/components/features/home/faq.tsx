@@ -1,14 +1,17 @@
 import type { HomeFaq } from "./home-content";
 import { SectionHeading } from "./section-heading";
 
-export function Faq({ title, items }: { title: string; items: HomeFaq[] }) {
+/** `id` perlu diisi bila satu halaman memuat lebih dari satu Faq. */
+export function Faq({ id = "faq", title, items }: { id?: string; title: string; items: HomeFaq[] }) {
+  const titleId = `${id}-title`;
+
   return (
     <section
-      aria-labelledby="faq-title"
-      id="faq"
+      aria-labelledby={titleId}
+      id={id}
       className="mx-auto grid max-w-6xl gap-6 px-4 pb-18 sm:px-6 md:pb-28 lg:grid-cols-[1fr_2fr] lg:gap-16"
     >
-      <SectionHeading id="faq-title" title={title} />
+      <SectionHeading id={titleId} title={title} />
       {/* <details> native: bisa dibuka dengan keyboard dan screen reader tanpa JavaScript. */}
       <div className="border-t-2 border-foreground">
         {items.map((item, index) => (
