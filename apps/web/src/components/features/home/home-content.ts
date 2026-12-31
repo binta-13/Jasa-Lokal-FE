@@ -72,6 +72,6 @@ export const faqs: HomeFaq[] = [
   {
     question: "Bagaimana cara menjadi provider?",
     answer:
-      "Aktifkan mode provider dari akun yang sama, lengkapi profil dan layanan Anda, lalu tunggu verifikasi admin.",
+      "Aktifkan mode provider dari akun yang sama, lengkapi profil Anda, tunggu verifikasi admin, lalu tambah layanan.",
   },
 ];
